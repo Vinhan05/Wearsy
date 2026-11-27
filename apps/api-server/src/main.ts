@@ -28,15 +28,23 @@ async function bootstrap() {
     }),
   );
 
-  // CORS Security: Giới hạn domain truy cập
+  // CORS Security: Hỗ trợ kết nối từ Web frontend và Mobile client
   const allowedOrigins = configService
     .get<string>('ALLOWED_ORIGINS')
-    ?.split(',') || ['http://localhost:3000', 'http://localhost:8080'];
+    ?.split(',') || [
+      'http://localhost:3000',
+      'http://localhost:8080',
+      'http://localhost:5173',
+      'http://localhost:5500',
+      'http://127.0.0.1:5500',
+      'http://localhost:8000',
+      'http://127.0.0.1:8000',
+    ];
   app.enableCors({
-    origin: allowedOrigins,
+    origin: isProduction ? allowedOrigins : true,
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-user-id'],
   });
 
   const prefix = configService.get<string>('API_PREFIX') || 'v1';

@@ -44,3 +44,9 @@ cache/
 *.apk
 releases/apk/*.apk
 !releases/apk/.gitkeep
+
+# Web builds & Quarantine
+**/.next/
+quarantine/
+Web/.agents/
+**/.claude/

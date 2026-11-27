@@ -1,0 +1,194 @@
+/**
+ * Global CSS
+ *
+ * Tailwind directives and design token variables.
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================
+   DESIGN TOKENS (from design-tokens.json)
+   ============================================ */
+
+:root {
+  /* Primary - Blue */
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-200: #bfdbfe;
+  --color-primary-300: #93c5fd;
+  --color-primary-400: #60a5fa;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4ed8;
+  --color-primary-800: #1e40af;
+  --color-primary-900: #1e3a8a;
+
+  /* Secondary - Slate */
+  --color-secondary-50: #f8fafc;
+  --color-secondary-100: #f1f5f9;
+  --color-secondary-200: #e2e8f0;
+  --color-secondary-300: #cbd5e1;
+  --color-secondary-400: #94a3b8;
+  --color-secondary-500: #64748b;
+  --color-secondary-600: #475569;
+  --color-secondary-700: #334155;
+  --color-secondary-800: #1e293b;
+  --color-secondary-900: #0f172a;
+
+  /* Background - Same as Primary */
+  --color-background-50: #eff6ff;
+  --color-background-100: #dbeafe;
+  --color-background-200: #bfdbfe;
+  --color-background-300: #93c5fd;
+  --color-background-400: #60a5fa;
+  --color-background-500: #3b82f6;
+  --color-background-600: #2563eb;
+  --color-background-700: #1d4ed8;
+  --color-background-800: #1e40af;
+  --color-background-900: #1e3a8a;
+
+  /* Foreground - Inverted from Background */
+  --color-foreground-50: #0f172a;
+  --color-foreground-100: #1e293b;
+  --color-foreground-200: #334155;
+  --color-foreground-300: #475569;
+  --color-foreground-400: #64748b;
+  --color-foreground-500: #94a3b8;
+  --color-foreground-600: #cbd5e1;
+  --color-foreground-700: #e2e8f0;
+  --color-foreground-800: #f1f5f9;
+  --color-foreground-900: #f8fafc;
+
+  /* Muted - Same as Secondary */
+  --color-muted-50: #f8fafc;
+  --color-muted-100: #f1f5f9;
+  --color-muted-200: #e2e8f0;
+  --color-muted-300: #cbd5e1;
+  --color-muted-400: #94a3b8;
+  --color-muted-500: #64748b;
+  --color-muted-600: #475569;
+  --color-muted-700: #334155;
+  --color-muted-800: #1e293b;
+  --color-muted-900: #0f172a;
+
+  /* Border - Same as Primary */
+  --color-border-50: #eff6ff;
+  --color-border-100: #dbeafe;
+  --color-border-200: #bfdbfe;
+  --color-border-300: #93c5fd;
+  --color-border-400: #60a5fa;
+  --color-border-500: #3b82f6;
+  --color-border-600: #2563eb;
+  --color-border-700: #1d4ed8;
+  --color-border-800: #1e40af;
+  --color-border-900: #1e3a8a;
+
+  /* Dark Mode Overrides */
+  --color-card: hsl(222, 47%, 11%);
+  --color-card-foreground: var(--color-foreground-50);
+  --color-popover: hsl(222, 47%, 97%);
+  --color-popover-foreground: var(--color-secondary-900);
+  --color-primary: var(--color-primary-600);
+  --color-primary-foreground: var(--color-background-50);
+  --color-accent: hsl(210, 40%, 96%);
+  --color-accent-foreground: var(--color-secondary-700);
+  --color-secondary: var(--color-secondary-600);
+  --color-secondary-foreground: var(--color-background-50);
+  --color-muted: var(--color-muted-500);
+  --color-muted-foreground: var(--color-muted-400);
+  --color-borders: hsl(216, 14%, 91%);
+  --color-input: var(--color-popover);
+  --color-input-foreground: var(--color-secondary-700);
+}
+
+/* ============================================
+   SPACING SCALE
+   ============================================ */
+
+:root {
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  --spacing-2xl: 3rem;
+  --spacing-3xl: 4rem;
+  --spacing-4xl: 6rem;
+}
+
+/* ============================================
+   TYPOGRAPHY SYSTEM
+   ============================================ */
+
+:root {
+  /* Font Families */
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'Fira Code', monospace;
+
+  /* Font Sizes */
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 1.875rem;
+  --font-size-4xl: 2.25rem;
+  --font-size-5xl: 3rem;
+
+  /* Font Weights */
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+
+  /* Line Heights */
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.75;
+}
+
+/* ============================================
+   BORDER RADIUS
+   ============================================ */
+
+:root {
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+}
+
+/* ============================================
+   ANIMATIONS
+   ============================================ */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(4px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.3s ease-out;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.25s ease-out;
+}
