@@ -4,28 +4,25 @@ import { LoginForm } from "@/components/auth/LoginForm";
 import { Loader2 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Đăng nhập | WEARSY - Smart Wardrobe & Trợ Lý Thời Trang AI",
+  title: "Đăng nhập | Wearsy - Smart Wardrobe & Trợ Lý Thời Trang AI",
   description:
-    "Đăng nhập tài khoản WEARSY để quản lý tủ đồ số thông minh và nhận gợi ý phối đồ từ trợ lý AI cá nhân hóa.",
+    "Đăng nhập tài khoản Wearsy để quản lý tủ đồ số thông minh và nhận gợi ý phối đồ từ trợ lý AI cá nhân hóa.",
 };
 
 export default function LoginPage() {
   return (
-    <div className="relative min-h-[90vh] flex items-center justify-center py-20 px-4">
-      {/* Background radial gradient */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(197,168,105,0.12),rgba(255,255,255,0))] -z-10" />
-
-      {/* Decorative grid pattern */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] -z-10 pointer-events-none" />
+    <div className="relative min-h-screen flex items-center justify-center py-20 px-4 bg-gradient-to-b from-[#FAFAFA] via-[#F4F4F6] to-[#EAEAEF] text-[#111827] overflow-hidden">
+      {/* Soft studio ambient light */}
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[550px] h-[550px] bg-white/70 rounded-full blur-3xl pointer-events-none -z-10" />
 
       <Suspense
         fallback={
-          <div className="w-full max-w-md mx-auto h-[480px] bg-[#121215]/80 border border-white/10 rounded-3xl flex items-center justify-center">
-            <Loader2 className="w-8 h-8 animate-spin text-gold" />
+          <div className="w-full max-w-[440px] mx-auto h-[520px] bg-white rounded-[32px] shadow-lg flex items-center justify-center">
+            <Loader2 className="w-8 h-8 animate-spin text-[#18181B]" />
           </div>
         }
       >
-        <LoginForm />
+        <LoginForm initialMode="login" />
       </Suspense>
     </div>
   );
