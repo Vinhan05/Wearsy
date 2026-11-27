@@ -135,12 +135,20 @@ export function Navbar() {
               </button>
             </div>
           ) : (
-            <Link
-              href="/login"
-              className="text-sm font-medium text-neutral-300 hover:text-gold px-2.5 py-1.5 transition-colors"
-            >
-              Đăng nhập
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/login"
+                className="text-sm font-medium text-neutral-300 hover:text-gold px-2.5 py-1.5 transition-colors"
+              >
+                Đăng nhập
+              </Link>
+              <Link
+                href="/register"
+                className="text-xs font-semibold text-gold border border-gold/40 hover:bg-gold/10 px-3 py-1.5 rounded-full transition-all"
+              >
+                Đăng ký
+              </Link>
+            </div>
           )}
 
           <Button asChild variant="luxury" size="sm" className="px-5">
@@ -198,13 +206,22 @@ export function Navbar() {
           ))}
 
           {!isAuthenticated && (
-            <Link
-              href="/login"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm text-gold font-medium py-1.5 border-t border-white/10 pt-3"
-            >
-              Đăng nhập tài khoản
-            </Link>
+            <div className="border-t border-white/10 pt-3 flex flex-col gap-2">
+              <Link
+                href="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block text-sm text-neutral-200 hover:text-gold py-1"
+              >
+                Đăng nhập tài khoản
+              </Link>
+              <Link
+                href="/register"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block text-sm text-gold font-semibold py-1"
+              >
+                Tạo tài khoản mới (Đăng ký)
+              </Link>
+            </div>
           )}
 
           <Button asChild variant="luxury" size="sm" className="w-full mt-3">

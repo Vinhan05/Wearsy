@@ -1,5 +1,11 @@
 import { create } from "zustand";
-import { AuthUser, LoginInput, LoginApiResponse } from "../auth/auth-schema";
+import {
+  AuthUser,
+  LoginInput,
+  RegisterInput,
+  AuthApiResponse,
+  LoginApiResponse,
+} from "../auth/auth-schema";
 
 interface AuthState {
   user: AuthUser | null;
@@ -11,6 +17,7 @@ interface AuthState {
 
   // Actions
   login: (input: LoginInput) => Promise<{ success: boolean; error?: string }>;
+  register: (input: RegisterInput) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   checkSession: () => Promise<void>;
   clearError: () => void;
@@ -43,6 +50,57 @@ export const useAuthStore = create<AuthState>((set) => ({
 
       if (!res.ok || !data.success) {
         const errorMsg = data.success === false ? data.error : "Đăng nhập không thành công.";
+        const fErrors = data.success === false && data.fieldErrors ? data.fieldErrors : {};
+        set({
+          isLoading: false,
+          error: errorMsg,
+          fieldErrors: fErrors,
+          isAuthenticated: false,
+          user: null,
+        });
+        return { success: false, error: errorMsg };
+      }
+
+      set({
+        isLoading: false,
+        isAuthenticated: true,
+        user: data.user,
+        error: null,
+        fieldErrors: {},
+      });
+
+      return { success: true };
+    } catch (err: any) {
+      const errorMsg =
+        err?.message === "Failed to fetch"
+          ? "Không thể kết nối tới máy chủ. Vui lòng kiểm tra lại mạng."
+          : "Đã xảy ra lỗi không xác định. Vui lòng thử lại.";
+      set({
+        isLoading: false,
+        error: errorMsg,
+        isAuthenticated: false,
+      });
+      return { success: false, error: errorMsg };
+    }
+  },
+
+  register: async (input: RegisterInput) => {
+    set({ isLoading: true, error: null, fieldErrors: {} });
+
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(input),
+      });
+
+      const data: AuthApiResponse = await res.json();
+
+      if (!res.ok || !data.success) {
+        const errorMsg = data.success === false ? data.error : "Đăng ký không thành công.";
         const fErrors = data.success === false && data.fieldErrors ? data.fieldErrors : {};
         set({
           isLoading: false,
