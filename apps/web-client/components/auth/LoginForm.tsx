@@ -14,7 +14,6 @@ import {
   Loader2,
   ShieldCheck,
   ArrowRight,
-  Sparkles,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -70,14 +69,6 @@ export function LoginForm() {
         router.refresh();
       }, 900);
     }
-  };
-
-  // Quick fill for testing demo
-  const handleQuickFill = (demoEmail: string, demoPass: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    setClientErrors({});
-    clearError();
   };
 
   return (
@@ -261,29 +252,6 @@ export function LoginForm() {
             )}
           </Button>
         </form>
-
-        {/* Demo Fast Account Pill */}
-        <div className="mt-6 pt-5 border-t border-white/10 text-center">
-          <p className="text-[11px] text-neutral-400 mb-2">Tài khoản thử nghiệm nhanh:</p>
-          <div className="flex flex-wrap gap-2 justify-center">
-            <button
-              type="button"
-              onClick={() => handleQuickFill("demo@wearsy.app", "Wearsy2025@")}
-              className="text-[11px] bg-white/5 hover:bg-gold/10 border border-white/10 hover:border-gold/40 text-neutral-300 hover:text-gold px-2.5 py-1 rounded-lg transition-all flex items-center gap-1"
-            >
-              <Sparkles className="w-3 h-3 text-gold" />
-              <span>demo@wearsy.app</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickFill("admin@wearsy.app", "Admin2025@")}
-              className="text-[11px] bg-white/5 hover:bg-gold/10 border border-white/10 hover:border-gold/40 text-neutral-300 hover:text-gold px-2.5 py-1 rounded-lg transition-all flex items-center gap-1"
-            >
-              <ShieldCheck className="w-3 h-3 text-gold" />
-              <span>admin@wearsy.app</span>
-            </button>
-          </div>
-        </div>
 
         {/* Security Assurance Footer */}
         <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-center gap-3 text-[11px] text-neutral-400">
