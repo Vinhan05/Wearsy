@@ -4,10 +4,11 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Sparkles, Menu, X, ArrowRight } from "lucide-react";
+import { Sparkles, Menu, X, ArrowRight, User, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
 import { useStylistStore } from "@/lib/store/useStylistStore";
+import { useAuthStore } from "@/lib/store/useAuthStore";
 
 export function Navbar() {
   const pathname = usePathname();
@@ -15,6 +16,7 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(false);
   const { setBackendStatus } = useStylistStore();
+  const { user, isAuthenticated, isCheckingSession, checkSession, logout } = useAuthStore();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -28,8 +30,11 @@ export function Navbar() {
       setBackendStatus(health.online);
     });
 
+    // Kiểm tra phiên đăng nhập an toàn
+    checkSession();
+
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [setBackendStatus]);
+  }, [setBackendStatus, checkSession]);
 
   const navLinks = [
     { href: "/", label: "Trang chủ" },
@@ -99,8 +104,45 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* CTA - Simple & Focused */}
+        {/* CTA & Auth Area */}
         <div className="hidden md:flex items-center gap-3">
+          {isAuthenticated && user ? (
+            <div className="flex items-center gap-2.5">
+              <Link
+                href="/wardrobe"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:border-gold/40 text-xs text-neutral-200 hover:text-white transition-all"
+                title="Vào tủ đồ của bạn"
+              >
+                <div className="w-5 h-5 rounded-full bg-gold/20 text-gold flex items-center justify-center text-[10px] font-bold">
+                  {user.full_name ? user.full_name.charAt(0).toUpperCase() : "U"}
+                </div>
+                <span className="max-w-[110px] truncate font-medium">
+                  {user.full_name || user.email.split("@")[0]}
+                </span>
+                {user.is_vip && (
+                  <span className="text-[9px] bg-gold/20 text-gold px-1.5 py-0.5 rounded-full font-bold">
+                    VIP
+                  </span>
+                )}
+              </Link>
+              <button
+                onClick={() => logout()}
+                className="p-2 text-neutral-400 hover:text-rose-400 transition-colors rounded-lg hover:bg-white/5"
+                title="Đăng xuất"
+                aria-label="Đăng xuất an toàn"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              className="text-sm font-medium text-neutral-300 hover:text-gold px-2.5 py-1.5 transition-colors"
+            >
+              Đăng nhập
+            </Link>
+          )}
+
           <Button asChild variant="luxury" size="sm" className="px-5">
             <Link href="#ai-lab">
               Thử AI Ngay <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
@@ -121,6 +163,29 @@ export function Navbar() {
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="md:hidden bg-obsidian-card border-b border-white/10 px-6 py-5 space-y-3">
+          {isAuthenticated && user && (
+            <div className="pb-3 border-b border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-gold/20 text-gold flex items-center justify-center text-xs font-bold">
+                  {user.full_name ? user.full_name.charAt(0).toUpperCase() : "U"}
+                </div>
+                <div className="text-xs">
+                  <p className="font-semibold text-white">{user.full_name || "Thành viên WEARSY"}</p>
+                  <p className="text-neutral-400 text-[11px] truncate max-w-[180px]">{user.email}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  logout();
+                  setMobileMenuOpen(false);
+                }}
+                className="text-xs text-rose-400 hover:text-rose-300 font-medium px-2 py-1 rounded bg-rose-950/30 border border-rose-500/20"
+              >
+                Đăng xuất
+              </button>
+            </div>
+          )}
+
           {navLinks.map((link) => (
             <Link
               key={link.href}
@@ -131,6 +196,17 @@ export function Navbar() {
               {link.label}
             </Link>
           ))}
+
+          {!isAuthenticated && (
+            <Link
+              href="/login"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block text-sm text-gold font-medium py-1.5 border-t border-white/10 pt-3"
+            >
+              Đăng nhập tài khoản
+            </Link>
+          )}
+
           <Button asChild variant="luxury" size="sm" className="w-full mt-3">
             <Link href="#ai-lab" onClick={() => setMobileMenuOpen(false)}>
               Thử AI Ngay <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
