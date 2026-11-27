@@ -4,9 +4,9 @@
  * Manual implementation - no AI slop
  */
 
-// ============================================
+/* ============================================
  * COLOR PALETTE (Design Tokens)
- * ============================================
+ * ============================================ */
 
 export const colorTokens = {
   // Primary colors
@@ -74,9 +74,9 @@ export const colorTokens = {
   },
 };
 
-// ============================================
+/* ============================================
  * SPACING SYSTEM (Design Tokens)
- * ============================================
+ * ============================================ */
 
 export const spacingTokens = {
   xs: '0.25rem',   // 4px
@@ -88,9 +88,9 @@ export const spacingTokens = {
   '3xl': '4rem',   // 64px
 };
 
-// ============================================
+/* ============================================
  * TYPOGRAPHY (Design Tokens)
- * ============================================
+ * ============================================ */
 
 export const typographyTokens = {
   fontFamily: {
@@ -125,9 +125,9 @@ export const typographyTokens = {
   },
 };
 
-// ============================================
+/* ============================================
  * ANIMATION (Design Tokens)
- * ============================================
+ * ============================================ */
 
 export const animationTokens = {
   duration: {
@@ -150,9 +150,9 @@ export const animationTokens = {
   },
 };
 
-// ============================================
+/* ============================================
  * SHADOW (Design Tokens)
- * ============================================
+ * ============================================ */
 
 export const shadowTokens = {
   none: 'none',
@@ -162,9 +162,9 @@ export const shadowTokens = {
   xl: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -4px rgba(0, 0, 0, 0.05)',
 };
 
-// ============================================
+/* ============================================
  * BORDER RADIUS (Design Tokens)
- * ============================================
+ * ============================================ */
 
 export const borderRadiusTokens = {
   none: '0',
@@ -176,9 +176,9 @@ export const borderRadiusTokens = {
   full: '9999px',
 };
 
-// ============================================
+/* ============================================
  * EXPORT ALL TOKENS
- * ============================================
+ * ============================================ */
 
 export const designTokens = {
   colors: colorTokens,
@@ -189,9 +189,9 @@ export const designTokens = {
   borderRadius: borderRadiusTokens,
 };
 
-// ============================================
+/* ============================================
  * CSS VARIABLES FOR DARK MODE
- * ============================================
+ * ============================================ */
 
 export const darkModeVariables = {
   '--color-primary': 'var(--primary)',
@@ -208,9 +208,9 @@ export const darkModeVariables = {
   '--color-foreground': 'var(--foreground)',
 };
 
-// ============================================
+/* ============================================
  * TYPE EXPORTS
- * ============================================
+ * ============================================ */
 
 export type ColorToken = typeof colorTokens;
 export type SpacingToken = typeof spacingTokens;

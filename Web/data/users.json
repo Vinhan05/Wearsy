@@ -1,0 +1,26 @@
+[
+  {
+    "id": "usr_demo_000000001",
+    "name": "Võ Thế Dân",
+    "email": "demo@wearsy.app",
+    "passwordHash": "$2b$12$LvEGd4xLxZb2tiYj2Yags.Bve2jTN9Q4I5tookU0foxJY4rZyktnq",
+    "role": "USER",
+    "createdAt": "2026-11-27T05:48:29.403Z"
+  },
+  {
+    "id": "usr_admin_000000002",
+    "name": "Quản trị viên WEARSY",
+    "email": "admin@wearsy.app",
+    "passwordHash": "$2b$12$9rUCohFsClXg/r1otHWPpeqHEl/Z4Cyo1o9pzN1Wj244V94dWTYv6",
+    "role": "ADMIN",
+    "createdAt": "2026-11-27T05:48:29.403Z"
+  },
+  {
+    "id": "usr_1795758509636_0ghsswu",
+    "name": "Ho�ng Nam",
+    "email": "user_1795758508@wearsy.app",
+    "passwordHash": "$2b$12$HhvfvWjXrVJfLldcQ0gE1eaQaPg5yDFXAxQCqKYh8swV86mg4ckiC",
+    "role": "USER",
+    "createdAt": "2026-11-27T05:48:29.636Z"
+  }
+]

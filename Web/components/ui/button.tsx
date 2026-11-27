@@ -7,7 +7,7 @@
 
 import { ReactNode } from "react"
 
-interface ButtonProps {
+export interface ButtonProps {
   children: ReactNode
   variant?: "primary" | "secondary" | "outline" | "ghost" | "destructive"
   size?: "sm" | "md" | "lg"

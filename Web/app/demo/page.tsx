@@ -4,9 +4,12 @@
  * Showcase all UI components with animations and dark mode support.
  */
 
-import { Button } from "../components/ui/button"
-import { Card } from "../components/ui/card"
-import { Modal } from "../components/ui/modal"
+"use client"
+
+import { useState } from "react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Modal } from "@/components/ui/modal"
 
 // Design tokens imported as CSS variables
 const colors = {
@@ -120,9 +123,4 @@ export default function DemoPage() {
       </Modal>
     </div>
   )
-}
-
-function useState<T>(initial: T): [T, (v: T | ((prev: T) => T)) => void] {
-  let state = initial
-  return [(state), (v => { state = v; })]
 }
