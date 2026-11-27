@@ -14,8 +14,6 @@ import {
   AlertCircle,
   CheckCircle2,
   Loader2,
-  ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -143,43 +141,41 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
   };
 
   return (
-    <div className="w-full max-w-[420px] mx-auto px-4">
-      {/* 1. Logo Badge chuẩn Mobile App: Tinh tế, vừa vặn, không quá khổ */}
+    <div className="w-full max-w-[410px] mx-auto">
+      {/* 1. Header chuẩn Mobile App: Logo Badge + Wearsy Title */}
       <motion.div
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.35 }}
-        className="w-[84px] h-[84px] rounded-full bg-white shadow-[0_6px_20px_rgba(24,24,27,0.10)] border border-neutral-100 flex items-center justify-center p-3 mx-auto mb-3"
+        className="text-center mb-4"
       >
-        <Image
-          src="/assets/images/logo_icon.png"
-          alt="Wearsy Logo"
-          width={56}
-          height={56}
-          className="object-contain"
-          priority
-        />
-      </motion.div>
-
-      {/* 2. Tiêu đề Wearsy & Phụ đề chuẩn Mobile App */}
-      <div className="text-center mb-5">
-        <h1 className="font-heading text-3xl sm:text-[34px] font-black tracking-tight text-[#111827]">
+        <div className="w-[76px] h-[76px] rounded-full bg-white shadow-[0_4px_16px_rgba(24,24,27,0.08)] border border-neutral-150 flex items-center justify-center p-2.5 mx-auto mb-2">
+          <Image
+            src="/assets/images/logo_icon.png"
+            alt="Wearsy Logo"
+            width={52}
+            height={52}
+            className="object-contain"
+            priority
+          />
+        </div>
+        <h1 className="font-heading text-2xl sm:text-[28px] font-black tracking-tight text-[#111827]">
           Wearsy
         </h1>
-        <p className="font-sans text-xs sm:text-[13px] font-medium text-[#6B7280] mt-1">
+        <p className="font-sans text-xs font-medium text-[#6B7280] mt-0.5">
           Trợ lý Thời trang & Tủ đồ Thông minh AI
         </p>
-      </div>
+      </motion.div>
 
-      {/* 3. Form Card - Nền trắng, bo tròn 28px mềm mại */}
+      {/* 2. Form Card - Nền trắng bo tròn chuẩn Mobile Studio */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="bg-white rounded-[28px] p-5 sm:p-6 shadow-[0_10px_35px_rgba(24,24,27,0.07)] border border-neutral-200/80"
+        className="bg-white rounded-[28px] p-5 sm:p-6 shadow-[0_8px_30px_rgba(0,0,0,0.06)] border border-neutral-200/90"
       >
         {/* Tab Switcher: Đăng Nhập / Đăng Ký dạng Pill */}
-        <div className="flex p-1 bg-[#F4F4F6] rounded-full mb-5 border border-neutral-200/70">
+        <div className="flex p-1 bg-[#F4F4F6] rounded-full mb-4 border border-neutral-200/70">
           <button
             type="button"
             onClick={() => handleSwitchMode("login")}
@@ -211,9 +207,9 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              className="mb-4 overflow-hidden"
+              className="mb-3.5 overflow-hidden"
             >
-              <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 flex items-start gap-2.5 text-rose-800 text-xs">
+              <div className="bg-rose-50 border border-rose-200 rounded-xl p-2.5 flex items-start gap-2 text-rose-800 text-xs">
                 <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                 <div className="leading-relaxed flex-1">
                   <p className="font-semibold text-rose-900">
@@ -230,7 +226,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="mb-4 bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center gap-2.5 text-emerald-800 text-xs"
+              className="mb-3.5 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex items-center gap-2 text-emerald-800 text-xs"
             >
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <p className="font-semibold">{successMessage}</p>
@@ -239,7 +235,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
         </AnimatePresence>
 
         {/* Form nhập liệu */}
-        <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+        <form onSubmit={handleSubmit} className="space-y-3" noValidate>
           {/* Họ và Tên (Dành cho Đăng Ký) */}
           {mode === "register" && (
             <div className="space-y-1">
@@ -264,7 +260,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
                   }}
                   hasError={Boolean(clientErrors.name || fieldErrors?.name)}
                   disabled={isLoading || authSuccess}
-                  className="pl-[52px] pr-4 h-12 rounded-[24px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
+                  className="pl-[52px] pr-4 h-11.5 rounded-[22px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
                 />
               </div>
               {(clientErrors.name || fieldErrors?.name) && (
@@ -298,7 +294,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
                 }}
                 hasError={Boolean(clientErrors.email || fieldErrors?.email)}
                 disabled={isLoading || authSuccess}
-                className="pl-[52px] pr-4 h-12 rounded-[24px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
+                className="pl-[52px] pr-4 h-11.5 rounded-[22px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
               />
             </div>
             {(clientErrors.email || fieldErrors?.email) && (
@@ -338,7 +334,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
                 }}
                 hasError={Boolean(clientErrors.password || fieldErrors?.password)}
                 disabled={isLoading || authSuccess}
-                className="pl-[52px] pr-11 h-12 rounded-[24px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
+                className="pl-[52px] pr-11 h-11.5 rounded-[22px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
               />
               <button
                 type="button"
@@ -380,7 +376,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
                   }}
                   hasError={Boolean(clientErrors.confirmPassword || fieldErrors?.confirmPassword)}
                   disabled={isLoading || authSuccess}
-                  className="pl-[52px] pr-11 h-12 rounded-[24px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
+                  className="pl-[52px] pr-11 h-11.5 rounded-[22px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
                 />
                 <button
                   type="button"
@@ -416,11 +412,11 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
             </div>
           )}
 
-          {/* Nút bấm chính: Màu Đen Obsidian bo tròn dạng viên thuốc (Pill Button) */}
+          {/* Nút bấm chính: Màu Đen Obsidian dạng viên thuốc */}
           <button
             type="submit"
             disabled={isLoading || authSuccess}
-            className="w-full h-12 mt-2 bg-[#18181B] hover:bg-[#27272A] active:scale-[0.99] text-white font-bold text-sm sm:text-base rounded-full shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full h-11.5 mt-2 bg-[#18181B] hover:bg-[#27272A] active:scale-[0.99] text-white font-bold text-sm sm:text-base rounded-full shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isLoading ? (
               <>
@@ -440,8 +436,8 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
           </button>
         </form>
 
-        {/* 4. Đường kẻ "Hoặc" chuẩn Mobile App */}
-        <div className="relative my-4 text-center">
+        {/* 3. Đường kẻ "Hoặc" */}
+        <div className="relative my-3.5 text-center">
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-neutral-200" />
           </div>
@@ -450,16 +446,12 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
           </span>
         </div>
 
-        {/* 5. Nút đăng nhập Google bo tròn chuẩn Mobile App */}
+        {/* 4. Nút đăng nhập Google bo tròn chuẩn Mobile App */}
         <button
           type="button"
-          onClick={() => {
-            setEmail("demo@wearsy.app");
-            setPassword("Wearsy123@");
-          }}
-          className="w-full h-12 rounded-full bg-[#F4F4F6] hover:bg-[#ECECEF] active:scale-[0.99] border border-neutral-200/80 flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
+          className="w-full h-11.5 rounded-full bg-[#F4F4F6] hover:bg-[#ECECEF] active:scale-[0.99] border border-neutral-200/80 flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
         >
-          <svg className="w-5 h-5" viewBox="0 0 24 24">
+          <svg className="w-4.5 h-4.5" viewBox="0 0 24 24">
             <path
               fill="#4285F4"
               d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
@@ -482,41 +474,8 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
           </span>
         </button>
 
-        {/* Tài khoản thử nghiệm nhanh */}
-        {mode === "login" && (
-          <div className="mt-3.5 pt-2.5 border-t border-neutral-100 text-center">
-            <p className="text-[10.5px] text-[#6B7280] mb-1.5 font-medium">
-              Tài khoản thử nghiệm nhanh:
-            </p>
-            <div className="flex items-center justify-center gap-2 flex-wrap">
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail("demo@wearsy.app");
-                  setPassword("Wearsy123@");
-                  setClientErrors({});
-                }}
-                className="px-2.5 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200 text-[10.5px] text-[#111827] font-medium transition-colors flex items-center gap-1 cursor-pointer"
-              >
-                <Sparkles className="w-3 h-3 text-amber-600" /> demo@wearsy.app
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail("admin@wearsy.app");
-                  setPassword("AdminWearsy123@");
-                  setClientErrors({});
-                }}
-                className="px-2.5 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200 text-[10.5px] text-[#111827] font-medium transition-colors flex items-center gap-1 cursor-pointer"
-              >
-                <ShieldCheck className="w-3 h-3 text-blue-600" /> admin@wearsy.app
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* 6. Dòng chuyển đổi chuẩn Mobile App */}
-        <div className="mt-4 pt-1 text-center">
+        {/* 5. Dòng chuyển đổi chuẩn Mobile App */}
+        <div className="mt-3.5 pt-1 text-center">
           {mode === "login" ? (
             <p className="text-xs text-[#6B7280]">
               Chưa có tài khoản Wearsy? -{" "}
@@ -544,7 +503,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
       </motion.div>
 
       {/* Nút quay lại trang chủ */}
-      <div className="text-center mt-4">
+      <div className="text-center mt-3.5">
         <Link
           href="/"
           className="text-xs text-[#6B7280] hover:text-[#111827] transition-colors"
