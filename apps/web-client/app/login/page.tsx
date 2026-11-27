@@ -11,13 +11,10 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <div className="relative min-h-screen flex items-center justify-center py-20 px-4 bg-gradient-to-b from-[#FAFAFA] via-[#F4F4F6] to-[#EAEAEF] text-[#111827] overflow-hidden">
-      {/* Soft studio ambient light */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[550px] h-[550px] bg-white/70 rounded-full blur-3xl pointer-events-none -z-10" />
-
+    <div className="relative min-h-screen flex items-center justify-center pt-22 pb-10 px-4 bg-gradient-to-b from-[#FAFAFA] via-[#F4F4F6] to-[#ECECEF] text-[#111827] overflow-x-hidden">
       <Suspense
         fallback={
-          <div className="w-full max-w-[440px] mx-auto h-[520px] bg-white rounded-[32px] shadow-lg flex items-center justify-center">
+          <div className="w-full max-w-[420px] mx-auto h-[480px] bg-white rounded-[28px] shadow-lg flex items-center justify-center">
             <Loader2 className="w-8 h-8 animate-spin text-[#18181B]" />
           </div>
         }

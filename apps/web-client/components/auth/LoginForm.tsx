@@ -16,7 +16,6 @@ import {
   Loader2,
   ShieldCheck,
   Sparkles,
-  ArrowRight,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -144,47 +143,47 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
   };
 
   return (
-    <div className="w-full max-w-[440px] mx-auto px-4 py-6">
-      {/* 1. Logo Badge - Tròn, nền trắng, đổ bóng mềm y như trên App Mobile */}
+    <div className="w-full max-w-[420px] mx-auto px-4">
+      {/* 1. Logo Badge chuẩn Mobile App: Tinh tế, vừa vặn, không quá khổ */}
       <motion.div
-        initial={{ scale: 0.85, opacity: 0 }}
+        initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.4 }}
-        className="w-[105px] h-[105px] rounded-full bg-white shadow-[0_8px_25px_rgba(24,24,27,0.12)] border border-neutral-100 flex items-center justify-center p-3.5 mx-auto mb-4"
+        transition={{ duration: 0.35 }}
+        className="w-[84px] h-[84px] rounded-full bg-white shadow-[0_6px_20px_rgba(24,24,27,0.10)] border border-neutral-100 flex items-center justify-center p-3 mx-auto mb-3"
       >
         <Image
           src="/assets/images/logo_icon.png"
           alt="Wearsy Logo"
-          width={72}
-          height={72}
+          width={56}
+          height={56}
           className="object-contain"
           priority
         />
       </motion.div>
 
-      {/* 2. Tiêu đề thương hiệu chuẩn Mobile App: Outfit Font, đen đậm nét */}
-      <div className="text-center mb-7">
-        <h1 className="font-heading text-4xl sm:text-[42px] font-black tracking-tight text-[#111827]">
+      {/* 2. Tiêu đề Wearsy & Phụ đề chuẩn Mobile App */}
+      <div className="text-center mb-5">
+        <h1 className="font-heading text-3xl sm:text-[34px] font-black tracking-tight text-[#111827]">
           Wearsy
         </h1>
-        <p className="font-sans text-xs sm:text-[13.5px] font-medium text-[#6B7280] mt-1">
+        <p className="font-sans text-xs sm:text-[13px] font-medium text-[#6B7280] mt-1">
           Trợ lý Thời trang & Tủ đồ Thông minh AI
         </p>
       </div>
 
-      {/* 3. Khung Form chính - Container bo góc lớn [32px], nền trắng tinh khôi */}
+      {/* 3. Form Card - Nền trắng, bo tròn 28px mềm mại */}
       <motion.div
-        initial={{ opacity: 0, y: 15 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45 }}
-        className="bg-white rounded-[32px] p-6 sm:p-8 shadow-[0_12px_45px_rgba(24,24,27,0.07)] border border-neutral-150"
+        transition={{ duration: 0.4 }}
+        className="bg-white rounded-[28px] p-5 sm:p-6 shadow-[0_10px_35px_rgba(24,24,27,0.07)] border border-neutral-200/80"
       >
-        {/* Tab Switcher: Đăng Nhập / Đăng Ký - Dạng Pill bo tròn mềm mại */}
-        <div className="flex p-1 bg-[#F4F4F6] rounded-full mb-6 border border-neutral-200/70">
+        {/* Tab Switcher: Đăng Nhập / Đăng Ký dạng Pill */}
+        <div className="flex p-1 bg-[#F4F4F6] rounded-full mb-5 border border-neutral-200/70">
           <button
             type="button"
             onClick={() => handleSwitchMode("login")}
-            className={`flex-1 py-2.5 text-xs sm:text-sm font-semibold rounded-full transition-all duration-200 ${
+            className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-full transition-all duration-200 cursor-pointer ${
               mode === "login"
                 ? "bg-[#18181B] text-white shadow-sm font-bold"
                 : "text-[#6B7280] hover:text-[#111827]"
@@ -195,7 +194,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
           <button
             type="button"
             onClick={() => handleSwitchMode("register")}
-            className={`flex-1 py-2.5 text-xs sm:text-sm font-semibold rounded-full transition-all duration-200 ${
+            className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-full transition-all duration-200 cursor-pointer ${
               mode === "register"
                 ? "bg-[#18181B] text-white shadow-sm font-bold"
                 : "text-[#6B7280] hover:text-[#111827]"
@@ -205,18 +204,18 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
           </button>
         </div>
 
-        {/* Thông báo lỗi từ máy chủ */}
+        {/* Thông báo lỗi từ server */}
         <AnimatePresence>
           {error && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              className="mb-5 overflow-hidden"
+              className="mb-4 overflow-hidden"
             >
-              <div className="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 flex items-start gap-3 text-rose-800">
-                <AlertCircle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
-                <div className="text-xs leading-relaxed flex-1">
+              <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 flex items-start gap-2.5 text-rose-800 text-xs">
+                <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                <div className="leading-relaxed flex-1">
                   <p className="font-semibold text-rose-900">
                     {mode === "login" ? "Đăng nhập thất bại" : "Đăng ký thất bại"}
                   </p>
@@ -231,25 +230,25 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="mb-5 bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center gap-3 text-emerald-800"
+              className="mb-4 bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center gap-2.5 text-emerald-800 text-xs"
             >
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-              <p className="text-xs font-semibold">{successMessage}</p>
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <p className="font-semibold">{successMessage}</p>
             </motion.div>
           )}
         </AnimatePresence>
 
         {/* Form nhập liệu */}
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          {/* Trường Họ và Tên (Dành cho Đăng Ký) */}
+        <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+          {/* Họ và Tên (Dành cho Đăng Ký) */}
           {mode === "register" && (
-            <div className="space-y-1.5">
-              <Label htmlFor="name" className="text-[14px] font-semibold text-[#111827] block">
+            <div className="space-y-1">
+              <Label htmlFor="name" className="text-xs font-semibold text-[#111827] block">
                 Họ và Tên
               </Label>
               <div className="relative flex items-center">
-                <div className="absolute left-3.5 w-7 h-7 rounded-full bg-[#18181B] flex items-center justify-center text-white pointer-events-none">
-                  <User className="w-4 h-4" />
+                <div className="absolute left-3 w-7 h-7 rounded-full bg-[#18181B] flex items-center justify-center text-white pointer-events-none z-10 shadow-xs">
+                  <User className="w-3.5 h-3.5" />
                 </div>
                 <Input
                   id="name"
@@ -265,7 +264,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
                   }}
                   hasError={Boolean(clientErrors.name || fieldErrors?.name)}
                   disabled={isLoading || authSuccess}
-                  className="pl-13 h-13.5 rounded-[24px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all"
+                  className="pl-[52px] pr-4 h-12 rounded-[24px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
                 />
               </div>
               {(clientErrors.name || fieldErrors?.name) && (
@@ -276,14 +275,14 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
             </div>
           )}
 
-          {/* Trường Email (Dùng chung) */}
-          <div className="space-y-1.5">
-            <Label htmlFor="email" className="text-[14px] font-semibold text-[#111827] block">
+          {/* Email field */}
+          <div className="space-y-1">
+            <Label htmlFor="email" className="text-xs font-semibold text-[#111827] block">
               Email
             </Label>
             <div className="relative flex items-center">
-              <div className="absolute left-3.5 w-7 h-7 rounded-full bg-[#18181B] flex items-center justify-center text-white pointer-events-none">
-                <Mail className="w-4 h-4" />
+              <div className="absolute left-3 w-7 h-7 rounded-full bg-[#18181B] flex items-center justify-center text-white pointer-events-none z-10 shadow-xs">
+                <Mail className="w-3.5 h-3.5" />
               </div>
               <Input
                 id="email"
@@ -299,7 +298,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
                 }}
                 hasError={Boolean(clientErrors.email || fieldErrors?.email)}
                 disabled={isLoading || authSuccess}
-                className="pl-13 h-13.5 rounded-[24px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all"
+                className="pl-[52px] pr-4 h-12 rounded-[24px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
               />
             </div>
             {(clientErrors.email || fieldErrors?.email) && (
@@ -309,21 +308,21 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
             )}
           </div>
 
-          {/* Trường Mật khẩu (Dùng chung) */}
-          <div className="space-y-1.5">
+          {/* Password field */}
+          <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <Label htmlFor="password" className="text-[14px] font-semibold text-[#111827]">
+              <Label htmlFor="password" className="text-xs font-semibold text-[#111827]">
                 Mật khẩu
               </Label>
               {mode === "login" && (
-                <span className="text-[12px] font-medium text-[#6B7280] hover:text-[#18181B] cursor-pointer transition-colors">
+                <span className="text-[11px] font-medium text-[#6B7280] hover:text-[#18181B] cursor-pointer transition-colors">
                   Quên mật khẩu?
                 </span>
               )}
             </div>
             <div className="relative flex items-center">
-              <div className="absolute left-3.5 w-7 h-7 rounded-full bg-[#18181B] flex items-center justify-center text-white pointer-events-none">
-                <Lock className="w-4 h-4" />
+              <div className="absolute left-3 w-7 h-7 rounded-full bg-[#18181B] flex items-center justify-center text-white pointer-events-none z-10 shadow-xs">
+                <Lock className="w-3.5 h-3.5" />
               </div>
               <Input
                 id="password"
@@ -339,7 +338,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
                 }}
                 hasError={Boolean(clientErrors.password || fieldErrors?.password)}
                 disabled={isLoading || authSuccess}
-                className="pl-13 pr-11 h-13.5 rounded-[24px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all"
+                className="pl-[52px] pr-11 h-12 rounded-[24px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
               />
               <button
                 type="button"
@@ -357,15 +356,15 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
             )}
           </div>
 
-          {/* Trường Xác nhận Mật khẩu (Dành cho Đăng Ký) */}
+          {/* Confirm Password (Dành cho Đăng Ký) */}
           {mode === "register" && (
-            <div className="space-y-1.5">
-              <Label htmlFor="confirmPassword" className="text-[14px] font-semibold text-[#111827] block">
+            <div className="space-y-1">
+              <Label htmlFor="confirmPassword" className="text-xs font-semibold text-[#111827] block">
                 Xác nhận Mật khẩu
               </Label>
               <div className="relative flex items-center">
-                <div className="absolute left-3.5 w-7 h-7 rounded-full bg-[#18181B] flex items-center justify-center text-white pointer-events-none">
-                  <Lock className="w-4 h-4" />
+                <div className="absolute left-3 w-7 h-7 rounded-full bg-[#18181B] flex items-center justify-center text-white pointer-events-none z-10 shadow-xs">
+                  <Lock className="w-3.5 h-3.5" />
                 </div>
                 <Input
                   id="confirmPassword"
@@ -381,7 +380,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
                   }}
                   hasError={Boolean(clientErrors.confirmPassword || fieldErrors?.confirmPassword)}
                   disabled={isLoading || authSuccess}
-                  className="pl-13 pr-11 h-13.5 rounded-[24px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all"
+                  className="pl-[52px] pr-11 h-12 rounded-[24px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
                 />
                 <button
                   type="button"
@@ -400,15 +399,15 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
             </div>
           )}
 
-          {/* Ghi nhớ đăng nhập (Dành cho Đăng Nhập) */}
+          {/* Ghi nhớ đăng nhập (Dành cho Đăng nhập) */}
           {mode === "login" && (
-            <div className="flex items-center justify-between pt-1">
+            <div className="flex items-center justify-between pt-0.5">
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 rounded border-neutral-300 text-[#18181B] focus:ring-[#18181B] transition"
+                  className="w-3.5 h-3.5 rounded border-neutral-300 text-[#18181B] focus:ring-[#18181B] transition"
                 />
                 <span className="text-xs text-[#6B7280]">
                   Ghi nhớ đăng nhập
@@ -417,22 +416,22 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
             </div>
           )}
 
-          {/* Nút bấm chính: Màu Đen Obsidian bo tròn dạng viên thuốc (Pill Button 56px) */}
+          {/* Nút bấm chính: Màu Đen Obsidian bo tròn dạng viên thuốc (Pill Button) */}
           <button
             type="submit"
             disabled={isLoading || authSuccess}
-            className="w-full h-14 mt-4 bg-[#18181B] hover:bg-[#27272A] active:scale-[0.99] text-white font-bold text-[16px] rounded-full shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full h-12 mt-2 bg-[#18181B] hover:bg-[#27272A] active:scale-[0.99] text-white font-bold text-sm sm:text-base rounded-full shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isLoading ? (
               <>
-                <Loader2 className="w-5 h-5 animate-spin text-white" />
+                <Loader2 className="w-4 h-4 animate-spin text-white" />
                 <span>
                   {mode === "login" ? "Đang xác thực..." : "Đang tạo tài khoản..."}
                 </span>
               </>
             ) : authSuccess ? (
               <>
-                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                 <span>Thành công</span>
               </>
             ) : (
@@ -441,12 +440,12 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
           </button>
         </form>
 
-        {/* 4. Đường kẻ "Hoặc" giống hệt Mobile App */}
-        <div className="relative my-6 text-center">
+        {/* 4. Đường kẻ "Hoặc" chuẩn Mobile App */}
+        <div className="relative my-4 text-center">
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-neutral-200" />
           </div>
-          <span className="relative bg-white px-4 text-xs font-medium text-[#6B7280]">
+          <span className="relative bg-white px-3 text-xs font-medium text-[#6B7280]">
             Hoặc
           </span>
         </div>
@@ -458,10 +457,9 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
             setEmail("demo@wearsy.app");
             setPassword("Wearsy123@");
           }}
-          className="w-full h-14 rounded-full bg-[#F4F4F6] hover:bg-[#ECECEF] active:scale-[0.99] border border-neutral-200/80 flex items-center justify-center gap-3 transition-colors cursor-pointer"
+          className="w-full h-12 rounded-full bg-[#F4F4F6] hover:bg-[#ECECEF] active:scale-[0.99] border border-neutral-200/80 flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
         >
-          {/* Google Logo SVG đa màu chính xác */}
-          <svg className="w-6 h-6" viewBox="0 0 24 24">
+          <svg className="w-5 h-5" viewBox="0 0 24 24">
             <path
               fill="#4285F4"
               d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
@@ -479,15 +477,15 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
               d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
             />
           </svg>
-          <span className="text-sm font-semibold text-[#111827]">
+          <span className="text-xs sm:text-sm font-semibold text-[#111827]">
             Tiếp tục với Google
           </span>
         </button>
 
         {/* Tài khoản thử nghiệm nhanh */}
         {mode === "login" && (
-          <div className="mt-5 pt-3 border-t border-neutral-100 text-center">
-            <p className="text-[11px] text-[#6B7280] mb-2 font-medium">
+          <div className="mt-3.5 pt-2.5 border-t border-neutral-100 text-center">
+            <p className="text-[10.5px] text-[#6B7280] mb-1.5 font-medium">
               Tài khoản thử nghiệm nhanh:
             </p>
             <div className="flex items-center justify-center gap-2 flex-wrap">
@@ -498,7 +496,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
                   setPassword("Wearsy123@");
                   setClientErrors({});
                 }}
-                className="px-3 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200 text-[11px] text-[#111827] font-medium transition-colors flex items-center gap-1.5"
+                className="px-2.5 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200 text-[10.5px] text-[#111827] font-medium transition-colors flex items-center gap-1 cursor-pointer"
               >
                 <Sparkles className="w-3 h-3 text-amber-600" /> demo@wearsy.app
               </button>
@@ -509,7 +507,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
                   setPassword("AdminWearsy123@");
                   setClientErrors({});
                 }}
-                className="px-3 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200 text-[11px] text-[#111827] font-medium transition-colors flex items-center gap-1.5"
+                className="px-2.5 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200 text-[10.5px] text-[#111827] font-medium transition-colors flex items-center gap-1 cursor-pointer"
               >
                 <ShieldCheck className="w-3 h-3 text-blue-600" /> admin@wearsy.app
               </button>
@@ -517,10 +515,10 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
           </div>
         )}
 
-        {/* 6. Dòng chuyển đổi giống hệt Mobile App: "Chưa có tài khoản Wearsy? - Đăng ký ngay" */}
-        <div className="mt-6 pt-2 text-center">
+        {/* 6. Dòng chuyển đổi chuẩn Mobile App */}
+        <div className="mt-4 pt-1 text-center">
           {mode === "login" ? (
-            <p className="text-xs sm:text-[13px] text-[#6B7280]">
+            <p className="text-xs text-[#6B7280]">
               Chưa có tài khoản Wearsy? -{" "}
               <button
                 type="button"
@@ -531,7 +529,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
               </button>
             </p>
           ) : (
-            <p className="text-xs sm:text-[13px] text-[#6B7280]">
+            <p className="text-xs text-[#6B7280]">
               Đã có tài khoản Wearsy? -{" "}
               <button
                 type="button"
@@ -546,7 +544,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
       </motion.div>
 
       {/* Nút quay lại trang chủ */}
-      <div className="text-center mt-5">
+      <div className="text-center mt-4">
         <Link
           href="/"
           className="text-xs text-[#6B7280] hover:text-[#111827] transition-colors"
