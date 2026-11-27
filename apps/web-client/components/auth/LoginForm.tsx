@@ -260,7 +260,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
                   }}
                   hasError={Boolean(clientErrors.name || fieldErrors?.name)}
                   disabled={isLoading || authSuccess}
-                  className="pl-[52px] pr-4 h-11.5 rounded-[22px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
+                  className="pl-[52px] pr-4 h-11 rounded-[22px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
                 />
               </div>
               {(clientErrors.name || fieldErrors?.name) && (
@@ -294,7 +294,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
                 }}
                 hasError={Boolean(clientErrors.email || fieldErrors?.email)}
                 disabled={isLoading || authSuccess}
-                className="pl-[52px] pr-4 h-11.5 rounded-[22px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
+                className="pl-[52px] pr-4 h-11 rounded-[22px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
               />
             </div>
             {(clientErrors.email || fieldErrors?.email) && (
@@ -334,7 +334,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
                 }}
                 hasError={Boolean(clientErrors.password || fieldErrors?.password)}
                 disabled={isLoading || authSuccess}
-                className="pl-[52px] pr-11 h-11.5 rounded-[22px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
+                className="pl-[52px] pr-11 h-11 rounded-[22px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
               />
               <button
                 type="button"
@@ -376,7 +376,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
                   }}
                   hasError={Boolean(clientErrors.confirmPassword || fieldErrors?.confirmPassword)}
                   disabled={isLoading || authSuccess}
-                  className="pl-[52px] pr-11 h-11.5 rounded-[22px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
+                  className="pl-[52px] pr-11 h-11 rounded-[22px] bg-[#F4F4F6] border-neutral-200 text-[#111827] placeholder:text-neutral-400 focus:bg-white focus:border-[#18181B] transition-all text-sm"
                 />
                 <button
                   type="button"
@@ -416,7 +416,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
           <button
             type="submit"
             disabled={isLoading || authSuccess}
-            className="w-full h-11.5 mt-2 bg-[#18181B] hover:bg-[#27272A] active:scale-[0.99] text-white font-bold text-sm sm:text-base rounded-full shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full h-11 mt-2 bg-[#18181B] hover:bg-[#27272A] active:scale-[0.99] text-white font-bold text-sm sm:text-base rounded-full shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isLoading ? (
               <>
@@ -449,9 +449,14 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
         {/* 4. Nút đăng nhập Google bo tròn chuẩn Mobile App */}
         <button
           type="button"
-          className="w-full h-11.5 rounded-full bg-[#F4F4F6] hover:bg-[#ECECEF] active:scale-[0.99] border border-neutral-200/80 flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
+          className="w-full h-11 rounded-full bg-[#F4F4F6] hover:bg-[#ECECEF] active:scale-[0.99] border border-neutral-200/80 flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
         >
-          <svg className="w-4.5 h-4.5" viewBox="0 0 24 24">
+          <svg
+            className="w-5 h-5 shrink-0"
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+          >
             <path
               fill="#4285F4"
               d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
