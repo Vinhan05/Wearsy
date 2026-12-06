@@ -8,12 +8,22 @@ export const dynamic = "force-dynamic";
 /**
  * ==============================================================================
  * WEARSY BFF - Register Route Handler (Next.js 14 App Router)
- * Tuân thủ quy chuẩn Fullstack Guardian & Secure Code Guardian:
+ * Kết nối trực tiếp với WEARSY API Server & Supabase PostgreSQL Database.
  * 1. Client & Server Schema Validation (Zod)
- * 2. Hash mật khẩu an toàn
- * 3. Lưu trữ JWT an toàn bằng HttpOnly, Secure, SameSite=Lax Cookie
+ * 2. Hash mật khẩu an toàn trên backend (bcrypt 12 rounds) và lưu vào PostgreSQL
+ * 3. Lưu trữ JWT thật bằng HttpOnly, SameSite=Lax Cookie
  * ==============================================================================
  */
+
+function formatBackendError(message: unknown, fallback: string): string {
+  if (Array.isArray(message) && message.length > 0) {
+    return String(message[0]);
+  }
+  if (typeof message === "string" && message.trim().length > 0) {
+    return message;
+  }
+  return fallback;
+}
 
 export async function POST(
   req: NextRequest
@@ -55,18 +65,16 @@ export async function POST(
     const { name, email, password } = parseResult.data;
     const cleanEmail = email.toLowerCase().trim();
 
-    // 2. Chuyển tiếp tới backend NestJS nếu online
+    // 2. Chuyển tiếp trực tiếp tới backend NestJS -> lưu vào Supabase PostgreSQL
     const backendBaseUrl =
       process.env.BACKEND_INTERNAL_URL ||
       process.env.NEXT_PUBLIC_BACKEND_URL ||
       RENDER_CLOUD_URL;
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-    let backendRes: Response | null = null;
-    let backendAvailable = false;
-
+    let backendRes: Response;
     try {
       backendRes = await fetch(`${backendBaseUrl}/auth/register`, {
         method: "POST",
@@ -83,67 +91,48 @@ export async function POST(
         signal: controller.signal,
         cache: "no-store",
       });
-      backendAvailable = true;
     } catch {
-      backendAvailable = false;
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Không thể kết nối tới máy chủ để lưu tài khoản. Vui lòng thử lại sau.",
+        },
+        { status: 503 }
+      );
     } finally {
       clearTimeout(timeoutId);
     }
 
-    let token: string | null = null;
-    let user: any = null;
-
-    if (backendAvailable && backendRes) {
-      if (!backendRes.ok) {
-        const errJson = await backendRes.json().catch(() => ({}));
-        return NextResponse.json(
-          {
-            success: false,
-            error:
-              errJson?.message ||
-              "Đăng ký không thành công. Email có thể đã được sử dụng.",
-          },
-          { status: backendRes.status }
-        );
-      }
-
-      const data = await backendRes.json();
-      token = data?.token;
-      user = data?.user;
-    } else {
-      // 3. Fallback Resilience khi Backend cold-start
-      const mockId = `usr_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-      user = {
-        id: mockId,
-        email: cleanEmail,
-        full_name: name,
-        role: "USER",
-        is_vip: false,
-        vip_expires_at: null,
-        avatar_url: "/assets/images/logo_icon.png",
-      };
-      token = `wearsy_jwt_session_${Buffer.from(
-        JSON.stringify({
-          sub: mockId,
-          email: cleanEmail,
-          role: "USER",
-          iat: Math.floor(Date.now() / 1000),
-          exp: Math.floor(Date.now() / 1000) + 86400,
-        })
-      ).toString("base64")}`;
+    if (!backendRes.ok) {
+      const errJson = await backendRes.json().catch(() => ({}));
+      return NextResponse.json(
+        {
+          success: false,
+          error: formatBackendError(
+            errJson?.message,
+            "Đăng ký không thành công. Email có thể đã được sử dụng."
+          ),
+        },
+        { status: backendRes.status }
+      );
     }
+
+    const data = await backendRes.json();
+    const token: string | undefined = data?.token;
+    const user: any = data?.user;
 
     if (!token || !user) {
       return NextResponse.json(
         {
           success: false,
-          error: "Dữ liệu xác thực không hợp lệ.",
+          error: "Dữ liệu xác thực từ máy chủ không hợp lệ.",
         },
         { status: 500 }
       );
     }
 
-    // 4. Lưu JWT HttpOnly Cookie
+    // 3. Lưu JWT thật HttpOnly Cookie
     const isHttps =
       req.nextUrl.protocol === "https:" ||
       req.headers.get("x-forwarded-proto") === "https";
@@ -162,7 +151,14 @@ export async function POST(
 
     cookieStore.set({
       name: "wearsy_user_session",
-      value: JSON.stringify(user),
+      value: JSON.stringify({
+        id: user.id,
+        email: user.email,
+        full_name: user.full_name || name,
+        role: user.role || "USER",
+        is_vip: user.is_vip || false,
+        avatar_url: user.avatar_url || null,
+      }),
       httpOnly: false,
       secure: isSecure,
       sameSite: "lax",
@@ -186,7 +182,7 @@ export async function POST(
       },
       { status: 201 }
     );
-  } catch (err: any) {
+  } catch {
     return NextResponse.json(
       {
         success: false,

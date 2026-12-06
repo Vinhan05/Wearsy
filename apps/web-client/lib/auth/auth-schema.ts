@@ -51,7 +51,6 @@ export const LoginSchema = z.object({
   password: z
     .string()
     .min(1, "Vui lòng nhập mật khẩu.")
-    .min(8, "Mật khẩu phải có ít nhất 8 ký tự.")
     .max(128, "Mật khẩu không được vượt quá 128 ký tự."),
   rememberMe: z.boolean().optional().default(false),
 });

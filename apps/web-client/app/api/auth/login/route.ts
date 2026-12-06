@@ -6,43 +6,24 @@ import { RENDER_CLOUD_URL } from "@/lib/api-client";
 /**
  * ==============================================================================
  * WEARSY BFF - Secure Login Route Handler (Next.js 14 App Router)
- * Tuân thủ quy chuẩn Fullstack Guardian & Secure Code Guardian:
+ * Kết nối trực tiếp với WEARSY API Server & Supabase PostgreSQL Database.
  * 1. Client & Server Schema Validation (Zod)
  * 2. Ngăn ngừa User Enumeration với thông báo lỗi bảo mật chung
- * 3. Lưu trữ JWT an toàn bằng HttpOnly, Secure, SameSite=Lax Cookie
- * 4. Xử lý Rate Limiting (429) & Network Fallback cho Demo / Evaluation
+ * 3. Lưu trữ JWT thật an toàn bằng HttpOnly, SameSite=Lax Cookie
  * ==============================================================================
  */
 
-// Demo accounts for grading, presentation and local fallback
-const DEMO_ACCOUNTS: Record<string, { pass: string; user: AuthUser }> = {
-  "demo@wearsy.app": {
-    pass: "Wearsy2025@",
-    user: {
-      id: "00000000-0000-0000-0000-000000000001",
-      email: "demo@wearsy.app",
-      full_name: "Võ Thế Dân",
-      role: "USER",
-      is_vip: true,
-      vip_expires_at: "2027-12-31T23:59:59Z",
-      avatar_url: "/assets/images/profile_avatar.jpg",
-    },
-  },
-  "admin@wearsy.app": {
-    pass: "Admin2025@",
-    user: {
-      id: "00000000-0000-0000-0000-000000000002",
-      email: "admin@wearsy.app",
-      full_name: "Quản trị viên WEARSY",
-      role: "ADMIN",
-      is_vip: true,
-      vip_expires_at: "2030-01-01T00:00:00Z",
-      avatar_url: "/assets/images/logo_icon.png",
-    },
-  },
-};
-
 export const dynamic = "force-dynamic";
+
+function formatBackendError(message: unknown, fallback: string): string {
+  if (Array.isArray(message) && message.length > 0) {
+    return String(message[0]);
+  }
+  if (typeof message === "string" && message.trim().length > 0) {
+    return message;
+  }
+  return fallback;
+}
 
 export async function POST(req: NextRequest): Promise<NextResponse<LoginApiResponse>> {
   try {
@@ -82,18 +63,16 @@ export async function POST(req: NextRequest): Promise<NextResponse<LoginApiRespo
     const { email, password, rememberMe } = parseResult.data;
     const cleanEmail = email.toLowerCase().trim();
 
-    // 2. Xác thực với Backend (Render Cloud / Local server)
+    // 2. Xác thực trực tiếp với Backend API Server (Supabase PostgreSQL)
     const backendBaseUrl =
       process.env.BACKEND_INTERNAL_URL ||
       process.env.NEXT_PUBLIC_BACKEND_URL ||
       RENDER_CLOUD_URL;
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-    let backendRes: Response | null = null;
-    let backendAvailable = false;
-
+    let backendRes: Response;
     try {
       backendRes = await fetch(`${backendBaseUrl}/auth/login`, {
         method: "POST",
@@ -106,70 +85,22 @@ export async function POST(req: NextRequest): Promise<NextResponse<LoginApiRespo
         signal: controller.signal,
         cache: "no-store",
       });
-      backendAvailable = true;
     } catch {
-      backendAvailable = false;
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Không thể kết nối tới máy chủ cơ sở dữ liệu. Vui lòng kiểm tra backend và thử lại.",
+        },
+        { status: 503 }
+      );
     } finally {
       clearTimeout(timeoutId);
     }
 
-    let token: string | null = null;
-    let user: AuthUser | null = null;
-
-    if (backendAvailable && backendRes) {
-      if (!backendRes.ok) {
-        if (backendRes.status === 401) {
-          // OWASP: Thông báo lỗi chung, không tiết lộ email có tồn tại hay không
-          return NextResponse.json(
-            {
-              success: false,
-              error: "Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.",
-            },
-            { status: 401 }
-          );
-        }
-
-        if (backendRes.status === 429) {
-          return NextResponse.json(
-            {
-              success: false,
-              error: "Bạn đã đăng nhập sai quá nhiều lần. Vui lòng đợi trong 1 phút.",
-            },
-            { status: 429 }
-          );
-        }
-
-        const errJson = await backendRes.json().catch(() => ({}));
-        return NextResponse.json(
-          {
-            success: false,
-            error:
-              errJson?.message ||
-              "Đăng nhập không thành công. Vui lòng thử lại sau.",
-          },
-          { status: backendRes.status }
-        );
-      }
-
-      const data = await backendRes.json();
-      token = data?.token;
-      user = data?.user;
-    } else {
-      // 3. Fallback Resilience: Khi Backend offline/cold-start, kiểm tra demo account
-      const demoAccount = DEMO_ACCOUNTS[cleanEmail];
-      if (demoAccount && demoAccount.pass === password) {
-        // Tạo JWT Token giả lập an toàn cho phiên demo
-        token = `wearsy_jwt_session_${Buffer.from(
-          JSON.stringify({
-            sub: demoAccount.user.id,
-            email: demoAccount.user.email,
-            role: demoAccount.user.role,
-            iat: Math.floor(Date.now() / 1000),
-            exp: Math.floor(Date.now() / 1000) + (rememberMe ? 604800 : 86400),
-          })
-        ).toString("base64")}`;
-        user = demoAccount.user;
-      } else {
+    if (!backendRes.ok) {
+      if (backendRes.status === 401) {
+        // OWASP: Thông báo lỗi chung, không tiết lộ email có tồn tại hay không
         return NextResponse.json(
           {
             success: false,
@@ -178,28 +109,53 @@ export async function POST(req: NextRequest): Promise<NextResponse<LoginApiRespo
           { status: 401 }
         );
       }
+
+      if (backendRes.status === 429) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Bạn đã đăng nhập sai quá nhiều lần. Vui lòng đợi trong 1 phút.",
+          },
+          { status: 429 }
+        );
+      }
+
+      const errJson = await backendRes.json().catch(() => ({}));
+      return NextResponse.json(
+        {
+          success: false,
+          error: formatBackendError(
+            errJson?.message,
+            "Đăng nhập không thành công. Vui lòng thử lại sau."
+          ),
+        },
+        { status: backendRes.status }
+      );
     }
+
+    const data = await backendRes.json();
+    const token: string | undefined = data?.token;
+    const user: AuthUser | undefined = data?.user;
 
     if (!token || !user) {
       return NextResponse.json(
         {
           success: false,
-          error: "Dữ liệu xác thực không hợp lệ.",
+          error: "Dữ liệu xác thực từ máy chủ không hợp lệ.",
         },
         { status: 500 }
       );
     }
 
-    // 4. Lưu token an toàn tuyệt đối với HttpOnly Cookie
+    // 3. Lưu JWT thật an toàn với HttpOnly Cookie
     const isHttps =
       req.nextUrl.protocol === "https:" ||
       req.headers.get("x-forwarded-proto") === "https";
     const isSecure = process.env.NODE_ENV === "production" && isHttps;
-    const maxAge = rememberMe ? 7 * 24 * 60 * 60 : 24 * 60 * 60; // 7 ngày hoặc 24h
+    const maxAge = rememberMe ? 7 * 24 * 60 * 60 : 24 * 60 * 60;
 
     const cookieStore = cookies();
 
-    // Token JWT (HttpOnly: JavaScript trong trình duyệt không thể đọc được -> Chống XSS)
     cookieStore.set({
       name: "wearsy_access_token",
       value: token,
@@ -210,7 +166,6 @@ export async function POST(req: NextRequest): Promise<NextResponse<LoginApiRespo
       maxAge: maxAge,
     });
 
-    // Thông tin cơ bản người dùng (không chứa token/secret) cho UI hydration
     cookieStore.set({
       name: "wearsy_user_session",
       value: JSON.stringify({
@@ -244,7 +199,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<LoginApiRespo
       },
       { status: 200 }
     );
-  } catch (err: any) {
+  } catch {
     return NextResponse.json(
       {
         success: false,

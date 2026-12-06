@@ -20,6 +20,82 @@ import { Label } from "@/components/ui/label";
 import { useAuthStore } from "@/lib/store/useAuthStore";
 import { LoginSchema, RegisterSchema } from "@/lib/auth/auth-schema";
 
+const GOOGLE_CLIENT_ID =
+  process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
+  "542169574265-god0pmi4siobijlobf42ooiggc41d0cr.apps.googleusercontent.com";
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        oauth2?: {
+          initTokenClient: (config: {
+            client_id: string;
+            scope: string;
+            callback: (response: {
+              access_token?: string;
+              error?: string;
+              error_description?: string;
+            }) => void;
+            error_callback?: (err: { type?: string; message?: string }) => void;
+          }) => {
+            requestAccessToken: (overrideConfig?: { prompt?: string }) => void;
+          };
+        };
+      };
+    };
+  }
+}
+
+let googleScriptPromise: Promise<void> | null = null;
+
+function loadGoogleGsiScript(): Promise<void> {
+  if (typeof window === "undefined") {
+    return Promise.reject(new Error("SSR environment"));
+  }
+  if (window.google?.accounts?.oauth2) {
+    return Promise.resolve();
+  }
+  if (googleScriptPromise) {
+    return googleScriptPromise;
+  }
+
+  googleScriptPromise = new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://accounts.google.com/gsi/client"]'
+    );
+    if (existing) {
+      if (window.google?.accounts?.oauth2) {
+        resolve();
+        return;
+      }
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener(
+        "error",
+        () => {
+          googleScriptPromise = null;
+          reject(new Error("Failed to load Google GIS script"));
+        },
+        { once: true }
+      );
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      googleScriptPromise = null;
+      reject(new Error("Failed to load Google GIS script"));
+    };
+    document.head.appendChild(script);
+  });
+
+  return googleScriptPromise;
+}
+
 interface LoginFormProps {
   initialMode?: "login" | "register";
 }
@@ -35,7 +111,15 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
     queryMode === "register" || initialMode === "register" ? "register" : "login"
   );
 
-  const { login, register, isLoading, error, fieldErrors, clearError } = useAuthStore();
+  const {
+    login,
+    loginWithGoogle,
+    register,
+    isLoading,
+    error,
+    fieldErrors,
+    clearError,
+  } = useAuthStore();
 
   // Form states
   const [name, setName] = useState("");
@@ -44,14 +128,21 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
 
-  // Visibility states
+  // Visibility & Google OAuth states
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [googleClientError, setGoogleClientError] = useState<string | null>(null);
 
   // Client validation errors
   const [clientErrors, setClientErrors] = useState<Record<string, string | undefined>>({});
   const [authSuccess, setAuthSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
+
+  // Preload Google Identity Services script quietly on mount
+  useEffect(() => {
+    loadGoogleGsiScript().catch(() => {});
+  }, []);
 
   // Sync state when query param changes
   useEffect(() => {
@@ -66,6 +157,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
   const handleSwitchMode = (targetMode: "login" | "register") => {
     setMode(targetMode);
     clearError();
+    setGoogleClientError(null);
     setClientErrors({});
     setAuthSuccess(false);
   };
@@ -112,6 +204,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     clearError();
+    setGoogleClientError(null);
 
     if (!validateForm()) {
       return;
@@ -139,6 +232,86 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
       }
     }
   };
+
+  const handleGoogleLogin = async () => {
+    clearError();
+    setGoogleClientError(null);
+    setClientErrors({});
+    setIsGoogleLoading(true);
+
+    try {
+      await loadGoogleGsiScript();
+    } catch {
+      setIsGoogleLoading(false);
+      setGoogleClientError(
+        "Không thể tải dịch vụ Google Sign-In. Vui lòng kiểm tra kết nối mạng."
+      );
+      return;
+    }
+
+    const oauth2 = window.google?.accounts?.oauth2;
+    if (!oauth2) {
+      setIsGoogleLoading(false);
+      setGoogleClientError(
+        "Dịch vụ Google Sign-In chưa sẵn sàng. Vui lòng tải lại trang và thử lại."
+      );
+      return;
+    }
+
+    try {
+      const tokenClient = oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: "openid email profile",
+        callback: async (response) => {
+          if (response.error || !response.access_token) {
+            setIsGoogleLoading(false);
+            setGoogleClientError(
+              response.error_description ||
+                "Đăng nhập Google không thành công. Vui lòng thử lại."
+            );
+            return;
+          }
+
+          const res = await loginWithGoogle(response.access_token);
+          setIsGoogleLoading(false);
+          if (res.success) {
+            setAuthSuccess(true);
+            setSuccessMessage(
+              "Đăng nhập Google thành công! Đang chuyển hướng vào hệ thống..."
+            );
+            setTimeout(() => {
+              router.push(redirectTarget);
+              router.refresh();
+            }, 800);
+          }
+        },
+        error_callback: (err) => {
+          setIsGoogleLoading(false);
+          if (err?.type === "popup_closed") {
+            return;
+          }
+          if (err?.type === "popup_failed_to_open") {
+            setGoogleClientError(
+              "Trình duyệt đang chặn cửa sổ bật lên (popup). Vui lòng cho phép popup để đăng nhập Google."
+            );
+            return;
+          }
+          setGoogleClientError(
+            "Không thể mở cửa sổ đăng nhập Google. Vui lòng thử lại."
+          );
+        },
+      });
+
+      tokenClient.requestAccessToken({ prompt: "select_account" });
+    } catch {
+      setIsGoogleLoading(false);
+      setGoogleClientError(
+        "Không thể khởi tạo đăng nhập Google. Vui lòng thử lại."
+      );
+    }
+  };
+
+  const displayError = error || googleClientError;
 
   return (
     <div className="w-full max-w-[410px] mx-auto">
@@ -200,9 +373,9 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
           </button>
         </div>
 
-        {/* Thông báo lỗi từ server */}
+        {/* Thông báo lỗi từ server / Google OAuth */}
         <AnimatePresence>
-          {error && (
+          {displayError && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
@@ -215,7 +388,7 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
                   <p className="font-semibold text-rose-900">
                     {mode === "login" ? "Đăng nhập thất bại" : "Đăng ký thất bại"}
                   </p>
-                  <p className="text-rose-700 mt-0.5">{error}</p>
+                  <p className="text-rose-700 mt-0.5">{displayError}</p>
                 </div>
               </div>
             </motion.div>
@@ -449,34 +622,47 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
         {/* 4. Nút đăng nhập Google bo tròn chuẩn Mobile App */}
         <button
           type="button"
-          className="w-full h-11 rounded-full bg-[#F4F4F6] hover:bg-[#ECECEF] active:scale-[0.99] border border-neutral-200/80 flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
+          onClick={handleGoogleLogin}
+          disabled={isLoading || isGoogleLoading || authSuccess}
+          className="w-full h-11 rounded-full bg-[#F4F4F6] hover:bg-[#ECECEF] active:scale-[0.99] border border-neutral-200/80 flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          <svg
-            className="w-5 h-5 shrink-0"
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-          >
-            <path
-              fill="#4285F4"
-              d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
-            />
-          </svg>
-          <span className="text-xs sm:text-sm font-semibold text-[#111827]">
-            Tiếp tục với Google
-          </span>
+          {isGoogleLoading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin text-[#111827]" />
+              <span className="text-xs sm:text-sm font-semibold text-[#111827]">
+                Đang kết nối Google...
+              </span>
+            </>
+          ) : (
+            <>
+              <svg
+                className="w-5 h-5 shrink-0"
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+              >
+                <path
+                  fill="#4285F4"
+                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
+                />
+              </svg>
+              <span className="text-xs sm:text-sm font-semibold text-[#111827]">
+                Tiếp tục với Google
+              </span>
+            </>
+          )}
         </button>
 
         {/* 5. Dòng chuyển đổi chuẩn Mobile App */}

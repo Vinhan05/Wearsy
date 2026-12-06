@@ -17,6 +17,7 @@ interface AuthState {
 
   // Actions
   login: (input: LoginInput) => Promise<{ success: boolean; error?: string }>;
+  loginWithGoogle: (accessToken: string) => Promise<{ success: boolean; error?: string }>;
   register: (input: RegisterInput) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   checkSession: () => Promise<void>;
@@ -126,6 +127,59 @@ export const useAuthStore = create<AuthState>((set) => ({
         err?.message === "Failed to fetch"
           ? "Không thể kết nối tới máy chủ. Vui lòng kiểm tra lại mạng."
           : "Đã xảy ra lỗi không xác định. Vui lòng thử lại.";
+      set({
+        isLoading: false,
+        error: errorMsg,
+        isAuthenticated: false,
+      });
+      return { success: false, error: errorMsg };
+    }
+  },
+
+  loginWithGoogle: async (accessToken: string) => {
+    set({ isLoading: true, error: null, fieldErrors: {} });
+
+    try {
+      const res = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ accessToken }),
+      });
+
+      const data: AuthApiResponse = await res.json();
+
+      if (!res.ok || !data.success) {
+        const errorMsg =
+          data.success === false
+            ? data.error
+            : "Đăng nhập Google không thành công.";
+        set({
+          isLoading: false,
+          error: errorMsg,
+          fieldErrors: {},
+          isAuthenticated: false,
+          user: null,
+        });
+        return { success: false, error: errorMsg };
+      }
+
+      set({
+        isLoading: false,
+        isAuthenticated: true,
+        user: data.user,
+        error: null,
+        fieldErrors: {},
+      });
+
+      return { success: true };
+    } catch (err: any) {
+      const errorMsg =
+        err?.message === "Failed to fetch"
+          ? "Không thể kết nối tới máy chủ. Vui lòng kiểm tra lại mạng."
+          : "Đã xảy ra lỗi không xác định khi đăng nhập Google.";
       set({
         isLoading: false,
         error: errorMsg,
