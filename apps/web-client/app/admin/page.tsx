@@ -80,6 +80,7 @@ export default function AdminPage() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [adminUsers, setAdminUsers] = useState<any[]>(users);
+  const [backendSyncNotice, setBackendSyncNotice] = useState("");
 
   useEffect(() => {
     checkSession();
@@ -99,7 +100,13 @@ export default function AdminPage() {
   useEffect(() => {
     if (isCheckingSession || !isAuthenticated || user?.role?.toUpperCase() !== "ADMIN") return;
     void fetch("/api/admin/users", { credentials: "include" }).then(async (response) => {
-      if (!response.ok) return;
+      if (!response.ok) {
+        if (response.status === 404) {
+          setBackendSyncNotice("Backend trên Render chưa deploy các endpoint /v1/admin/*. Hãy deploy lại service api-server từ nhánh feature/web-client để đồng bộ dữ liệu thật.");
+        }
+        return;
+      }
+      setBackendSyncNotice("");
       const payload = await response.json();
       const colors = ["bg-[#eee7d7] text-[#8a6728]", "bg-[#e6eff5] text-[#47738f]", "bg-[#eae7f4] text-[#7260a2]", "bg-[#e8eee7] text-[#5b765b]"];
       setAdminUsers((payload.users || []).map((item: any, index: number) => ({ id: item.id, name: item.full_name || item.email, email: item.email, initials: (item.full_name || item.email).split(/\s+/).map((part: string) => part[0]).join("").slice(-2).toUpperCase(), status: item.is_active ? "Đang hoạt động" : "Tạm khóa", plan: item.is_vip ? "Premium" : "Free", joined: new Date(item.created_at).toLocaleDateString("vi-VN"), color: colors[index % colors.length], role: item.role })));
@@ -149,10 +156,16 @@ export default function AdminPage() {
       <div className="lg:pl-[248px]">
         <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-[#ebe8e2] bg-[#f6f6f4]/90 px-5 backdrop-blur-xl sm:px-8">
           <div className="flex items-center gap-3"><button onClick={() => setMobileOpen(true)} className="rounded-xl border border-[#e5e2dc] bg-white p-2 text-[#5d5e62] lg:hidden" aria-label="Mở menu"><Menu className="h-5 w-5" /></button><div><p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#aaa9a4]">Admin workspace</p><h1 className="font-heading text-[19px] font-bold tracking-tight">Tổng quan hệ thống</h1></div></div>
-          <div className="flex items-center gap-2.5 sm:gap-4"><button onClick={() => notify("Bạn không có thông báo mới")} className="relative rounded-xl border border-[#e5e2dc] bg-white p-2.5 text-[#707176] transition hover:border-[#cfc6b3] hover:text-[#8a6728]" aria-label="Thông báo"><Bell className="h-[17px] w-[17px]" /><span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#b68c4a]" /></button><div className="hidden h-7 w-px bg-[#e5e2dc] sm:block" /><div className="flex items-center gap-2.5"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#1b1c1f] text-xs font-bold text-white">QT</div><div className="hidden leading-tight sm:block"><p className="text-xs font-bold">Quản trị viên</p><p className="mt-0.5 text-[10px] text-[#98999e]">admin@wearsy.app</p></div><ChevronDown className="hidden h-4 w-4 text-[#a0a1a6] sm:block" /></div></div>
+          <div className="flex items-center gap-2.5 sm:gap-4"><button onClick={() => notify("Bạn không có thông báo mới")} className="relative rounded-xl border border-[#e5e2dc] bg-white p-2.5 text-[#707176] transition hover:border-[#cfc6b3] hover:text-[#8a6728]" aria-label="Thông báo"><Bell className="h-[17px] w-[17px]" /><span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#b68c4a]" /></button><div className="hidden h-7 w-px bg-[#e5e2dc] sm:block" /><div className="flex items-center gap-2.5"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#1b1c1f] text-xs font-bold text-white">{(user?.full_name || user?.email || "QT").slice(0, 2).toUpperCase()}</div><div className="hidden leading-tight sm:block"><p className="text-xs font-bold">{user?.full_name || "Quản trị viên"}</p><p className="mt-0.5 text-[10px] text-[#98999e]">{user?.email || "admin@wearsy.app"}</p></div><ChevronDown className="hidden h-4 w-4 text-[#a0a1a6] sm:block" /></div></div>
         </header>
 
         <main className="mx-auto max-w-[1440px] px-5 py-7 sm:px-8 lg:px-10">
+          {backendSyncNotice && (
+            <div className="mb-5 flex items-center gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+              <span>{backendSyncNotice}</span>
+            </div>
+          )}
           <div className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end"><div><div className="mb-2 flex items-center gap-2 text-xs text-[#898b8f]"><span>Thứ sáu, 06 tháng 12, 2026</span><span className="h-1 w-1 rounded-full bg-[#bcbab4]" /><span className="flex items-center gap-1 text-emerald-600"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Tất cả hệ thống đang hoạt động</span></div><h2 className="font-heading text-3xl font-extrabold tracking-[-0.04em] text-[#18191d] sm:text-[36px]">Chào buổi sáng, Admin <span className="text-[#b08b4b]">✦</span></h2><p className="mt-2 max-w-xl text-sm text-[#85868b]">Đây là những gì đang diễn ra với hệ sinh thái WEARSY hôm nay.</p></div><div className="flex gap-2"><button onClick={() => notify("Báo cáo đang được chuẩn bị")} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e2dfd8] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#5f6064] transition hover:border-[#bba77d] hover:text-[#8a6728]"><Download className="h-4 w-4" />Xuất báo cáo</button><button onClick={() => notify("Tính năng thêm mới sắp khả dụng")} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1b1c1f] px-3.5 py-2.5 text-xs font-semibold text-white shadow-[0_7px_16px_rgba(24,24,27,0.15)] transition hover:bg-[#333439]"><Plus className="h-4 w-4" />Thêm mới</button></div></div>
 
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><MetricCard label="Tổng người dùng" value="1.284" trend="+12,5%" description="so với tháng trước" icon={Users} tone="bg-[#f1eadc] text-[#997435]" /><MetricCard label="Trang phục đã số hóa" value="8.492" trend="+8,2%" description="trong toàn hệ thống" icon={Shirt} tone="bg-[#e9eff1] text-[#527b88]" /><MetricCard label="Lượt phối AI" value="24.680" trend="+18,7%" description="trong 30 ngày qua" icon={Sparkles} tone="bg-[#eeeaf5] text-[#7867a3]" /><MetricCard label="Tỉ lệ hoạt động" value="86,4%" trend="-2,1%" description="người dùng quay lại tuần này" icon={Zap} tone="bg-[#f5e9e4] text-[#ae6651]" /></section>

@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Headers,
   Request,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -16,6 +17,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from '../services/auth.service';
+import { JwtAuthGuard } from '../routes/jwt-auth.guard';
 import {
   RegisterDto,
   LoginDto,
@@ -87,6 +89,15 @@ export class AuthController {
   })
   async facebookLogin(@Body() body: SsoLoginDto) {
     return this.authService.ssoLogin(body);
+  }
+
+  /** Lấy thông tin tài khoản hiện tại từ JWT */
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Lấy thông tin người dùng hiện tại từ JWT' })
+  async getMe(@Request() req: any) {
+    return { user: req.user };
   }
 
   /** Đăng xuất — thu hồi token (blacklist) */

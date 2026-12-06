@@ -103,7 +103,8 @@ interface LoginFormProps {
 export function LoginForm({ initialMode = "login" }: LoginFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTarget = searchParams?.get("redirect") || "/wardrobe";
+  const explicitRedirect = searchParams?.get("redirect");
+  const redirectTarget = explicitRedirect || "/wardrobe";
 
   // Xác định mode ban đầu từ URL query (?mode=register) hoặc props
   const queryMode = searchParams?.get("mode") as "login" | "register" | null;
@@ -215,8 +216,11 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
       if (res.success) {
         setAuthSuccess(true);
         setSuccessMessage("Đăng nhập thành công! Chào mừng bạn đến với WEARSY.");
+        const destination =
+          explicitRedirect ||
+          (res.user?.role?.toUpperCase() === "ADMIN" ? "/admin" : "/wardrobe");
         setTimeout(() => {
-          router.push(redirectTarget);
+          router.push(destination);
           router.refresh();
         }, 800);
       }
@@ -279,8 +283,11 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
             setSuccessMessage(
               "Đăng nhập Google thành công! Đang chuyển hướng vào hệ thống..."
             );
+            const destination =
+              explicitRedirect ||
+              (res.user?.role?.toUpperCase() === "ADMIN" ? "/admin" : "/wardrobe");
             setTimeout(() => {
-              router.push(redirectTarget);
+              router.push(destination);
               router.refresh();
             }, 800);
           }

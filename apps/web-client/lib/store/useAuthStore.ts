@@ -16,8 +16,8 @@ interface AuthState {
   fieldErrors: Record<string, string>;
 
   // Actions
-  login: (input: LoginInput) => Promise<{ success: boolean; error?: string }>;
-  loginWithGoogle: (accessToken: string) => Promise<{ success: boolean; error?: string }>;
+  login: (input: LoginInput) => Promise<{ success: boolean; user?: AuthUser; error?: string }>;
+  loginWithGoogle: (accessToken: string) => Promise<{ success: boolean; user?: AuthUser; error?: string }>;
   register: (input: RegisterInput) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   checkSession: () => Promise<void>;
@@ -70,7 +70,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         fieldErrors: {},
       });
 
-      return { success: true };
+      return { success: true, user: data.user };
     } catch (err: any) {
       const errorMsg =
         err?.message === "Failed to fetch"
@@ -121,7 +121,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         fieldErrors: {},
       });
 
-      return { success: true };
+      return { success: true, user: data.user };
     } catch (err: any) {
       const errorMsg =
         err?.message === "Failed to fetch"
@@ -174,7 +174,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         fieldErrors: {},
       });
 
-      return { success: true };
+      return { success: true, user: data.user };
     } catch (err: any) {
       const errorMsg =
         err?.message === "Failed to fetch"

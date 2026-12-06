@@ -102,6 +102,14 @@ export function Navbar() {
         <div className="hidden md:flex items-center gap-3">
           {isAuthenticated && user ? (
             <div className="flex items-center gap-2">
+              {user.role?.toUpperCase() === "ADMIN" && (
+                <Link
+                  href="/admin"
+                  className="px-3 py-1.5 rounded-full bg-[#FAF6EE] border border-[#8A6728]/30 hover:border-[#8A6728] text-xs font-bold text-[#8A6728] transition-all"
+                >
+                  Admin
+                </Link>
+              )}
               <Link
                 href="/wardrobe"
                 className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F4F4F6] border border-neutral-200 hover:border-[#18181B] text-xs text-[#111827] transition-all"
@@ -206,6 +214,16 @@ export function Navbar() {
               </Link>
             );
           })}
+
+          {isAuthenticated && user?.role?.toUpperCase() === "ADMIN" && (
+            <Link
+              href="/admin"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block text-sm py-1.5 text-[#8A6728] font-bold"
+            >
+              Trang Quản Trị (Admin)
+            </Link>
+          )}
 
           {isAdmin && (
             <Link
