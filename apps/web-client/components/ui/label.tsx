@@ -11,13 +11,13 @@ const Label = React.forwardRef<HTMLLabelElement, LabelProps>(
       <label
         ref={ref}
         className={cn(
-          "text-xs font-medium tracking-wide text-neutral-300 uppercase select-none flex items-center gap-1",
+          "text-xs font-semibold tracking-wide text-[#111827] uppercase select-none flex items-center gap-1",
           className
         )}
         {...props}
       >
         {children}
-        {required && <span className="text-gold">*</span>}
+        {required && <span className="text-[#8A6728]">*</span>}
       </label>
     );
   }

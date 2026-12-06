@@ -26,25 +26,26 @@ const config: Config = {
           DEFAULT: "#18181B",
           light: "#27272A",
           dark: "#09090B",
-          card: "#1E1E22",
+          card: "#FFFFFF",
         },
         gold: {
-          DEFAULT: "#C5A869",
-          hover: "#B39556",
-          dark: "#8A6728",
-          light: "#DFCEAA",
+          DEFAULT: "#8A6728",
+          hover: "#73541E",
+          dark: "#6E521C",
+          light: "#C5A869",
+          soft: "#F7F2E8",
         },
         canvas: {
           DEFAULT: "#FFFFFF",
-          muted: "#F4F4F5",
+          muted: "#F4F4F6",
         },
         primary: {
-          DEFAULT: "#C5A869",
-          foreground: "#18181B",
+          DEFAULT: "#18181B",
+          foreground: "#FFFFFF",
         },
         secondary: {
-          DEFAULT: "#27272A",
-          foreground: "#F4F4F5",
+          DEFAULT: "#F4F4F6",
+          foreground: "#111827",
         },
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
@@ -64,8 +65,8 @@ const config: Config = {
         },
       },
       fontFamily: {
-        heading: ["'Outfit'", "sans-serif"],
-        sans: ["'Montserrat'", "'Inter'", "sans-serif"],
+        heading: ["'Montserrat'", "'Be Vietnam Pro'", "sans-serif"],
+        sans: ["'Be Vietnam Pro'", "'Montserrat'", "sans-serif"],
       },
       borderRadius: {
         lg: "var(--radius)",

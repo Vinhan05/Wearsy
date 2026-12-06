@@ -8,14 +8,14 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          "border border-gold/30 bg-gold/10 text-gold shadow-sm",
+          "border border-[#8A6728]/25 bg-[#8A6728]/10 text-[#8A6728] shadow-xs",
         secondary:
-          "border border-white/10 bg-white/5 text-white/80",
+          "border border-neutral-200 bg-[#F4F4F6] text-[#374151]",
         destructive:
-          "border border-red-500/30 bg-red-500/10 text-red-400",
-        outline: "text-foreground border border-white/20",
-        online: "border border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
-        offline: "border border-amber-500/30 bg-amber-500/10 text-amber-400",
+          "border border-rose-200 bg-rose-50 text-rose-600",
+        outline: "text-[#111827] border border-neutral-300 bg-white",
+        online: "border border-emerald-600/20 bg-emerald-50 text-emerald-700",
+        offline: "border border-amber-600/20 bg-amber-50 text-amber-700",
       },
     },
     defaultVariants: {
@@ -35,4 +35,3 @@ function Badge({ className, variant, ...props }: BadgeProps) {
 }
 
 export { Badge, badgeVariants };
-
