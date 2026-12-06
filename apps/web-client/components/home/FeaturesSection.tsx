@@ -8,32 +8,32 @@ export function FeaturesSection() {
     {
       icon: Camera,
       title: "Số Hóa Tủ Đồ 1 Chạm",
-      desc: "Chụp ảnh trang phục thực tế của bạn. AI tự động tách nền, phân loại món đồ và lưu trữ đồng bộ lên đám mây.",
+      desc: "Chụp ảnh trang phục thực tế của bạn. Hệ thống tự động tách nền sạch sẽ, phân loại món đồ và đồng bộ giữa App và Web.",
       highlight: true,
     },
     {
       icon: Sparkles,
       title: "AI Stylist Theo Vóc Dáng",
-      desc: "Gợi ý phối đồ chuẩn xác theo thời tiết và tỷ lệ cơ thể người Việt. Ứng dụng quy tắc phối màu chuẩn 60-30-10.",
+      desc: "Gợi ý phối đồ chuẩn xác theo thời tiết, ngữ cảnh và tỷ lệ cơ thể người Việt dựa trên quy tắc phối màu 60-30-10.",
       highlight: false,
     },
     {
       icon: ShoppingBag,
       title: "Smart Shopping Check",
-      desc: "Chấm điểm độ tương thích của món đồ định mua với tủ đồ sẵn có. Tránh mua sắm lãng phí và trùng lặp phong cách.",
+      desc: "Chấm điểm độ tương thích của món đồ định mua với tủ đồ sẵn có, giúp bạn tránh mua sắm lãng phí và trùng lặp.",
       highlight: false,
     },
   ];
 
   return (
-    <section id="features" className="py-20 bg-[#121214] border-t border-white/5">
-      <div className="container mx-auto px-6 max-w-5xl">
+    <section id="features" className="py-20 bg-white border-t border-neutral-200/70">
+      <div className="container mx-auto px-6 max-w-6xl">
         <div className="text-center max-w-2xl mx-auto mb-12">
-          <h2 className="font-heading text-3xl sm:text-4xl font-bold text-white tracking-tight mb-3">
+          <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#111827] tracking-tight mb-3">
             3 Giá Trị Cốt Lõi Của WEARSY
           </h2>
-          <p className="text-neutral-400 text-sm sm:text-base">
-            Tập trung giải quyết triệt để vấn đề thời trang cá nhân thường nhật một cách đơn giản, tinh tế.
+          <p className="text-[#6B7280] text-sm sm:text-base">
+            Giải quyết gọn gàng bài toán mặc đẹp mỗi ngày từ chính những trang phục bạn đang sở hữu.
           </p>
         </div>
 
@@ -43,20 +43,26 @@ export function FeaturesSection() {
             return (
               <div
                 key={idx}
-                className={`p-7 rounded-2xl border transition-all duration-300 flex flex-col justify-between ${
+                className={`p-7 rounded-[28px] border transition-all duration-300 flex flex-col justify-between ${
                   item.highlight
-                    ? "border-gold/50 bg-gradient-to-b from-gold/10 to-transparent shadow-[0_0_30px_rgba(197,168,105,0.1)]"
-                    : "border-white/10 bg-white/5 hover:border-white/20"
+                    ? "bg-[#FAF6EE]/60 border-[#8A6728]/35 shadow-[0_10px_30px_rgba(138,103,40,0.08)]"
+                    : "bg-[#FAFAFA] hover:bg-white border-neutral-200/80 hover:shadow-[0_10px_28px_rgba(24,24,27,0.06)]"
                 }`}
               >
                 <div>
-                  <div className="w-12 h-12 rounded-xl bg-gold/15 text-gold flex items-center justify-center mb-5 border border-gold/20">
-                    <Icon className="w-6 h-6" />
+                  <div
+                    className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-5 ${
+                      item.highlight
+                        ? "bg-[#18181B] text-white shadow-sm"
+                        : "bg-white text-[#18181B] border border-neutral-200"
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className="font-heading font-bold text-lg text-white mb-2.5">
+                  <h3 className="font-heading font-bold text-lg text-[#111827] mb-2.5">
                     {item.title}
                   </h3>
-                  <p className="text-neutral-400 text-sm leading-relaxed">
+                  <p className="text-[#6B7280] text-sm leading-relaxed">
                     {item.desc}
                   </p>
                 </div>
