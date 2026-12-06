@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { RENDER_CLOUD_URL } from "@/lib/api-client";
 
 /**
  * ==============================================================================
@@ -15,11 +16,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const token =
     req.cookies.get("wearsy_access_token")?.value ||
     cookieStore.get("wearsy_access_token")?.value;
-  const userSessionStr =
-    req.cookies.get("wearsy_user_session")?.value ||
-    cookieStore.get("wearsy_user_session")?.value;
-
-  if (!token || !userSessionStr) {
+  if (!token) {
     return NextResponse.json(
       {
         authenticated: false,
@@ -29,12 +26,33 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     );
   }
 
+  const backendBaseUrl =
+    process.env.BACKEND_INTERNAL_URL ||
+    process.env.NEXT_PUBLIC_BACKEND_URL ||
+    RENDER_CLOUD_URL;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
+
   try {
-    const user = JSON.parse(userSessionStr);
+    const response = await fetch(`${backendBaseUrl}/auth/me`, {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      return NextResponse.json({ authenticated: false, user: null }, { status: 200 });
+    }
+
+    const data = await response.json();
     return NextResponse.json(
       {
         authenticated: true,
-        user,
+        user: data.user,
       },
       { status: 200 }
     );
@@ -46,5 +64,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       },
       { status: 200 }
     );
+  } finally {
+    clearTimeout(timeoutId);
   }
 }

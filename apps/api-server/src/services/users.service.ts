@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { UserEntity } from '../models/user.entity';
@@ -12,6 +12,34 @@ export class UsersService {
     @InjectRepository(UserProfileEntity)
     private readonly userProfileRepository: Repository<UserProfileEntity>,
   ) {}
+
+  async listUsers() {
+    return this.userRepository.find({
+      select: ['id', 'email', 'full_name', 'role', 'is_vip', 'is_active', 'created_at'],
+      order: { created_at: 'DESC' },
+    });
+  }
+
+  async changeRole(actorId: string, targetId: string, role: string) {
+    const nextRole = String(role || '').trim().toUpperCase();
+    if (!['USER', 'ADMIN'].includes(nextRole)) {
+      throw new BadRequestException('Role không hợp lệ.');
+    }
+    if (actorId === targetId) {
+      throw new ForbiddenException('Không thể tự thay đổi quyền của chính mình.');
+    }
+
+    const target = await this.userRepository.findOne({ where: { id: targetId } });
+    if (!target) throw new NotFoundException('Không tìm thấy tài khoản.');
+    if (target.role === 'ADMIN' && nextRole === 'USER') {
+      const adminCount = await this.userRepository.count({ where: { role: 'ADMIN', is_active: true } });
+      if (adminCount <= 1) throw new ForbiddenException('Không thể hạ quyền admin cuối cùng.');
+    }
+
+    target.role = nextRole;
+    await this.userRepository.save(target);
+    return { success: true, user: { id: target.id, email: target.email, role: target.role } };
+  }
 
   async upgradeVip(coupon: string, email?: string) {
     const cleanCoupon = (coupon || '').trim().toUpperCase();

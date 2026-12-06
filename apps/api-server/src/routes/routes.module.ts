@@ -12,6 +12,8 @@ import {
   OutfitEntity,
   OutfitItemEntity,
   ShoppingCheckLogEntity,
+  CouponEntity,
+  CouponRedemptionEntity,
 } from '../models';
 
 // Controllers (Presentation Layer)
@@ -24,6 +26,8 @@ import {
   ShoppingController,
   GamificationController,
   SystemController,
+  AdminController,
+  CouponsController,
 } from '../controllers';
 
 // Services (Business Logic Layer)
@@ -42,6 +46,7 @@ import {
   BgRemovalService,
   AiGatewayService,
   ImageSanitizerService,
+  CouponService,
 } from '../services';
 
 @Module({
@@ -54,6 +59,8 @@ import {
       OutfitEntity,
       OutfitItemEntity,
       ShoppingCheckLogEntity,
+      CouponEntity,
+      CouponRedemptionEntity,
     ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -76,6 +83,8 @@ import {
     ShoppingController,
     GamificationController,
     SystemController,
+    AdminController,
+    CouponsController,
   ],
   providers: [
     AuthService,
@@ -92,6 +101,7 @@ import {
     BgRemovalService,
     AiGatewayService,
     ImageSanitizerService,
+    CouponService,
   ],
   exports: [
     AuthService,

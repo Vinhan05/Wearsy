@@ -5,7 +5,7 @@
   "scripts": {
     "build": "cd apps/api-server && npm install --include=dev && npm run build",
     "start": "cd apps/api-server && npm run start:prod",
-    "web:dev": "cd apps/web-client && npm run dev",
+    "web:dev": "cd apps/web-client && npm run dev:clean",
     "web:build": "cd apps/web-client && npm run build"
   }
 }

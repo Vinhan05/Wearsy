@@ -140,7 +140,7 @@ export async function POST(
 
     for (const baseUrl of candidateUrls) {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 12000);
+      const timeoutId = setTimeout(() => controller.abort(), 25000);
       try {
         backendRes = await fetch(`${baseUrl}/auth/google`, {
           method: "POST",

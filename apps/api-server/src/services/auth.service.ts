@@ -228,6 +228,44 @@ export class AuthService {
     );
   }
 
+  async getCurrentUser(token: string): Promise<Partial<UserEntity>> {
+    if (!token || this.isTokenRevoked(token)) {
+      throw new UnauthorizedException('Phiên đăng nhập không hợp lệ.');
+    }
+
+    const secret =
+      process.env.JWT_SECRET || 'wearsy_fallback_secret_2024_super_secure';
+
+    let payload: { sub?: string };
+    try {
+      payload = this.jwtService.verify<{ sub?: string }>(token, { secret });
+    } catch {
+      throw new UnauthorizedException('Phiên đăng nhập đã hết hạn.');
+    }
+
+    if (!payload.sub) {
+      throw new UnauthorizedException('Phiên đăng nhập không hợp lệ.');
+    }
+
+    const user = await this.userRepository.findOne({
+      where: { id: payload.sub },
+    });
+
+    if (!user || !user.is_active) {
+      throw new UnauthorizedException('Tài khoản không còn hoạt động.');
+    }
+
+    return {
+      id: user.id,
+      email: user.email,
+      full_name: user.full_name,
+      role: user.role,
+      is_vip: user.is_vip,
+      vip_expires_at: user.vip_expires_at,
+      avatar_url: user.avatar_url,
+    };
+  }
+
   /** Kiểm tra token có bị thu hồi không (blacklist check) */
   isTokenRevoked(token: string): boolean {
     return this.revokedTokens.has(token);

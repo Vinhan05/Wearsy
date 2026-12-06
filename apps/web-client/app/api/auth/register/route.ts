@@ -72,7 +72,7 @@ export async function POST(
       RENDER_CLOUD_URL;
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    const timeoutId = setTimeout(() => controller.abort(), 25000);
 
     let backendRes: Response;
     try {

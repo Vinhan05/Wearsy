@@ -41,6 +41,43 @@ FOR EACH ROW
 EXECUTE FUNCTION trigger_set_timestamp();
 
 -- ------------------------------------------------------------
+-- 1B. BẢNG coupons & coupon_redemptions (Mã ưu đãi do Admin cấp)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS coupons (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    code_hash VARCHAR(64) UNIQUE NOT NULL,
+    code_preview VARCHAR(12) NOT NULL,
+    benefit_type VARCHAR(20) NOT NULL CHECK (benefit_type IN ('PREMIUM_DAYS', 'PERCENT', 'FIXED')),
+    benefit_value NUMERIC(12, 2) NOT NULL CHECK (benefit_value > 0),
+    max_uses INTEGER NOT NULL CHECK (max_uses > 0),
+    used_count INTEGER NOT NULL DEFAULT 0 CHECK (used_count >= 0),
+    per_user_limit INTEGER NOT NULL DEFAULT 1 CHECK (per_user_limit > 0),
+    starts_at TIMESTAMP WITH TIME ZONE,
+    expires_at TIMESTAMP WITH TIME ZONE,
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_by UUID NOT NULL REFERENCES users(id),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT coupons_valid_period CHECK (expires_at IS NULL OR starts_at IS NULL OR expires_at > starts_at)
+);
+
+CREATE TABLE IF NOT EXISTS coupon_redemptions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    coupon_id UUID NOT NULL REFERENCES coupons(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    redeemed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT unique_coupon_redemption UNIQUE (coupon_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_coupons_active_period ON coupons(is_active, starts_at, expires_at);
+CREATE INDEX IF NOT EXISTS idx_coupon_redemptions_user ON coupon_redemptions(user_id);
+
+CREATE TRIGGER set_timestamp_coupons
+BEFORE UPDATE ON coupons
+FOR EACH ROW
+EXECUTE FUNCTION trigger_set_timestamp();
+
+-- ------------------------------------------------------------
 -- 2. BẢNG user_profiles (Hồ sơ phong cách & Data Học Máy AI)
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS user_profiles (

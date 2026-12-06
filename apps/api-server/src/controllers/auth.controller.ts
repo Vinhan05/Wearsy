@@ -1,6 +1,7 @@
 import {
   Controller,
   Post,
+  Get,
   Body,
   HttpCode,
   HttpStatus,
@@ -56,6 +57,16 @@ export class AuthController {
   })
   async login(@Body() body: LoginDto) {
     return this.authService.login(body);
+  }
+
+  @Get('me')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Xác thực phiên hiện tại và lấy role từ database' })
+  async me(@Headers('authorization') authHeader: string) {
+    const token = authHeader?.replace(/^Bearer\s+/i, '').trim() || '';
+    const user = await this.authService.getCurrentUser(token);
+    return { authenticated: true, user };
   }
 
   /** Đăng nhập Google SSO — tự động lưu trữ tài khoản vào Database Server */

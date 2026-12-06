@@ -9,8 +9,18 @@
 const fs = require('fs');
 const path = require('path');
 
+try {
+  require(path.join(__dirname, '../../apps/api-server/node_modules/dotenv')).config({
+    path: path.join(__dirname, '../../apps/api-server/.env'),
+  });
+} catch (error) {
+  // dotenv is optional in CI; environment variables can still be injected directly.
+}
+
 async function runMigration() {
-  const isDryRun = process.argv.includes('--dry-run') || !process.env.DB_HOST;
+  const isDryRun =
+    process.argv.includes('--dry-run') ||
+    (!process.env.DB_HOST && !process.env.DATABASE_URL);
   const isProduction = process.env.NODE_ENV === 'production';
   const schemaPath = path.join(__dirname, 'schema.sql');
 
@@ -48,22 +58,38 @@ async function runMigration() {
     Client = require('pg').Client;
   } catch (err) {
     try {
-      Client = require('../wearsy-backend/node_modules/pg').Client;
+      Client = require(
+        path.join(__dirname, '../../apps/api-server/node_modules/pg'),
+      ).Client;
     } catch (e) {
       console.warn('⚠️ Không tìm thấy pg client trong root. Tiếp tục ở chế độ schema check.');
       process.exit(0);
     }
   }
 
-  const client = new Client({
-    host: process.env.DB_HOST,
-    port: parseInt(process.env.DB_PORT || '5432', 10),
-    user: process.env.DB_USERNAME,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_DATABASE,
-    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
-    connectionTimeoutMillis: 5000,
-  });
+  const client = new Client(
+    process.env.DATABASE_URL
+      ? {
+          connectionString: process.env.DATABASE_URL,
+          ssl:
+            process.env.DB_SSL === 'true'
+              ? { rejectUnauthorized: false }
+              : false,
+          connectionTimeoutMillis: 5000,
+        }
+      : {
+          host: process.env.DB_HOST,
+          port: parseInt(process.env.DB_PORT || '5432', 10),
+          user: process.env.DB_USERNAME,
+          password: process.env.DB_PASSWORD,
+          database: process.env.DB_DATABASE,
+          ssl:
+            process.env.DB_SSL === 'true'
+              ? { rejectUnauthorized: false }
+              : false,
+          connectionTimeoutMillis: 5000,
+        },
+  );
 
   try {
     console.log('📡 Đang kết nối tới PostgreSQL Database...');

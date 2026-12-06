@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Menu, X, ArrowRight, LogOut } from "lucide-react";
+import { Menu, X, ArrowRight, LogOut, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
 import { useStylistStore } from "@/lib/store/useStylistStore";
@@ -37,6 +37,7 @@ export function Navbar() {
     { href: "/wardrobe", label: "Tủ Đồ Số" },
     { href: "/stylist", label: "AI Stylist" },
   ];
+  const isAdmin = user?.role?.toUpperCase() === "ADMIN";
 
   return (
     <header
@@ -82,6 +83,19 @@ export function Navbar() {
               </Link>
             );
           })}
+          {isAdmin && (
+            <Link
+              href="/admin"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors ${
+                pathname.startsWith("/admin")
+                  ? "border-[#8A6728]/30 bg-[#8A6728]/10 font-semibold text-[#8A6728]"
+                  : "border-[#e4dccb] text-[#8A6728] hover:bg-[#f5f0e6]"
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Admin
+            </Link>
+          )}
         </nav>
 
         {/* Auth & Primary CTA */}
@@ -192,6 +206,19 @@ export function Navbar() {
               </Link>
             );
           })}
+
+          {isAdmin && (
+            <Link
+              href="/admin"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex items-center gap-2 border-t border-neutral-200 pt-3 text-sm font-semibold ${
+                pathname.startsWith("/admin") ? "text-[#8A6728]" : "text-[#6B7280]"
+              }`}
+            >
+              <ShieldCheck className="h-4 w-4" />
+              Admin
+            </Link>
+          )}
 
           {!isAuthenticated && (
             <div className="border-t border-neutral-200 pt-3 flex flex-col gap-2">
