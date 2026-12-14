@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS users (
     is_vip BOOLEAN NOT NULL DEFAULT false,
     vip_expires_at TIMESTAMP WITH TIME ZONE DEFAULT NULL,
     is_active BOOLEAN NOT NULL DEFAULT true,
+    two_factor_enabled BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -39,6 +40,22 @@ CREATE TRIGGER set_timestamp_users
 BEFORE UPDATE ON users
 FOR EACH ROW
 EXECUTE FUNCTION trigger_set_timestamp();
+
+-- ------------------------------------------------------------
+-- 1A. BẢNG admin_audit_logs (Nhật ký thao tác quản trị)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS admin_audit_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    actor_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    action VARCHAR(80) NOT NULL,
+    target_type VARCHAR(40) NOT NULL,
+    target_id UUID,
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_created_at ON admin_audit_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_actor ON admin_audit_logs(actor_id);
 
 -- ------------------------------------------------------------
 -- 1B. BẢNG coupons & coupon_redemptions (Mã ưu đãi do Admin cấp)

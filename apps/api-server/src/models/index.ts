@@ -7,3 +7,4 @@ export * from './outfit-item.entity';
 export * from './shopping-check-log.entity';
 export * from './coupon.entity';
 export * from './coupon-redemption.entity';
+export * from './admin-audit-log.entity';

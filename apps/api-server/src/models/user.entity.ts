@@ -36,6 +36,9 @@ export class UserEntity {
   @Column({ type: 'boolean', default: true })
   is_active: boolean;
 
+  @Column({ type: 'boolean', default: false })
+  two_factor_enabled: boolean;
+
   @Column({ type: 'varchar', length: 512, nullable: true })
   avatar_url: string | null;
 

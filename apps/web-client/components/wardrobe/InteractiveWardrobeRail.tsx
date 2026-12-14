@@ -507,6 +507,12 @@ export function InteractiveWardrobeRail({
           </div>
         </div>
 
+        <div className="pointer-events-none flex items-center justify-center gap-2 pt-1 text-[11px] font-medium text-[#8A6728] sm:hidden" aria-hidden="true">
+          <span className="h-px w-8 bg-[#B69454]/40" />
+          Vuốt để xem thêm
+          <span className="h-px w-8 bg-[#B69454]/40" />
+        </div>
+
         {/* Soft Studio Floor Shadow */}
         <div
           aria-hidden="true"

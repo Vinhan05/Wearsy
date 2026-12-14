@@ -14,6 +14,7 @@ import {
   ShoppingCheckLogEntity,
   CouponEntity,
   CouponRedemptionEntity,
+  AdminAuditLogEntity,
 } from '../models';
 
 // Controllers (Presentation Layer)
@@ -47,6 +48,8 @@ import {
   AiGatewayService,
   ImageSanitizerService,
   CouponService,
+  AdminAuditService,
+  AdminAnalyticsService,
 } from '../services';
 
 @Module({
@@ -61,6 +64,7 @@ import {
       ShoppingCheckLogEntity,
       CouponEntity,
       CouponRedemptionEntity,
+      AdminAuditLogEntity,
     ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -102,6 +106,8 @@ import {
     AiGatewayService,
     ImageSanitizerService,
     CouponService,
+    AdminAuditService,
+    AdminAnalyticsService,
   ],
   exports: [
     AuthService,

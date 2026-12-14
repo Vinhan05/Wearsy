@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { motion } from "framer-motion";
 import { Camera, Sparkles, ShoppingBag } from "lucide-react";
 
 export function FeaturesSection() {
@@ -28,21 +29,25 @@ export function FeaturesSection() {
   return (
     <section id="features" className="py-20 bg-white border-t border-neutral-200/70">
       <div className="container mx-auto px-6 max-w-6xl">
-        <div className="text-center max-w-2xl mx-auto mb-12">
+        <motion.div initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.25 }} transition={{ duration: 0.5 }} className="text-center max-w-2xl mx-auto mb-12">
           <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#111827] tracking-tight mb-3">
             3 Giá Trị Cốt Lõi Của WEARSY
           </h2>
           <p className="text-[#6B7280] text-sm sm:text-base">
             Giải quyết gọn gàng bài toán mặc đẹp mỗi ngày từ chính những trang phục bạn đang sở hữu.
           </p>
-        </div>
+        </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {features.map((item, idx) => {
             const Icon = item.icon;
             return (
-              <div
+              <motion.div
                 key={idx}
+                initial={{ opacity: 0, y: 22 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.45, delay: idx * 0.08 }}
                 className={`p-7 rounded-[28px] border transition-all duration-300 flex flex-col justify-between ${
                   item.highlight
                     ? "bg-[#FAF6EE]/60 border-[#8A6728]/35 shadow-[0_10px_30px_rgba(138,103,40,0.08)]"
@@ -66,7 +71,7 @@ export function FeaturesSection() {
                     {item.desc}
                   </p>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>

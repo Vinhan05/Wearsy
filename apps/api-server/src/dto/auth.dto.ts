@@ -33,6 +33,10 @@ export class LoginDto {
   @IsString()
   @IsNotEmpty()
   password: string;
+
+  @IsString()
+  @IsOptional()
+  otp?: string;
 }
 
 export class SsoLoginDto {

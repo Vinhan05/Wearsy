@@ -19,7 +19,8 @@ export const getDatabaseConfig = (
           database: configService.get<string>('DB_DATABASE'),
         }),
     entities: [__dirname + '/../**/*.entity{.ts,.js}'],
-    synchronize: configService.get<boolean>('DB_SYNCHRONIZE', true),
+    // Không tự ý thay đổi schema, đặc biệt khi local đang kết nối database chính thức.
+    synchronize: configService.get<string>('DB_SYNCHRONIZE') === 'true',
     logging: configService.get<string>('NODE_ENV') === 'development',
     // Supabase (và các cloud DB khác) thường yêu cầu SSL khi kết nối từ bên ngoài
     ssl:

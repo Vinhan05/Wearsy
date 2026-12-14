@@ -13,16 +13,29 @@ export class UsersService {
     private readonly userProfileRepository: Repository<UserProfileEntity>,
   ) {}
 
-  async listUsers() {
-    return this.userRepository.find({
-      select: ['id', 'email', 'full_name', 'role', 'is_vip', 'is_active', 'created_at'],
-      order: { created_at: 'DESC' },
-    });
+  async listUsers(query: { page?: string; limit?: string; status?: string; plan?: string; search?: string } = {}) {
+    const page = Math.max(1, Number(query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(query.limit) || 10));
+    const qb = this.userRepository.createQueryBuilder('user').select(['user.id', 'user.email', 'user.full_name', 'user.role', 'user.is_vip', 'user.is_active', 'user.two_factor_enabled', 'user.created_at']).orderBy('user.created_at', 'DESC');
+    if (query.status === 'active') qb.andWhere('user.is_active = true');
+    if (query.status === 'inactive') qb.andWhere('user.is_active = false');
+    if (query.plan === 'premium') qb.andWhere('user.is_vip = true');
+    if (query.plan === 'free') qb.andWhere('user.is_vip = false');
+    if (query.search?.trim()) qb.andWhere('(LOWER(user.full_name) LIKE LOWER(:search) OR LOWER(user.email) LIKE LOWER(:search))', { search: `%${query.search.trim()}%` });
+    const [users, total] = await qb.skip((page - 1) * limit).take(limit).getManyAndCount();
+    return { users, pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) } };
+  }
+
+  async getAdminUser(id: string) {
+    const user = await this.userRepository.findOne({ where: { id }, relations: ['profile'] });
+    if (!user) throw new NotFoundException('Không tìm thấy tài khoản.');
+    const { password_hash, ...safeUser } = user;
+    return safeUser;
   }
 
   async changeRole(actorId: string, targetId: string, role: string) {
     const nextRole = String(role || '').trim().toUpperCase();
-    if (!['USER', 'ADMIN'].includes(nextRole)) {
+    if (!['USER', 'ADMIN', 'MODERATOR', 'SUPPORT'].includes(nextRole)) {
       throw new BadRequestException('Role không hợp lệ.');
     }
     if (actorId === targetId) {
@@ -39,6 +52,28 @@ export class UsersService {
     target.role = nextRole;
     await this.userRepository.save(target);
     return { success: true, user: { id: target.id, email: target.email, role: target.role } };
+  }
+
+  async changeStatus(actorId: string, targetId: string, isActive: boolean) {
+    if (actorId === targetId) throw new ForbiddenException('Không thể tự khóa tài khoản của chính mình.');
+    const target = await this.userRepository.findOne({ where: { id: targetId } });
+    if (!target) throw new NotFoundException('Không tìm thấy tài khoản.');
+    if (target.role === 'ADMIN' && !isActive) {
+      const adminCount = await this.userRepository.count({ where: { role: 'ADMIN', is_active: true } });
+      if (adminCount <= 1) throw new ForbiddenException('Không thể khóa admin cuối cùng.');
+    }
+    target.is_active = Boolean(isActive);
+    await this.userRepository.save(target);
+    return { success: true, user: { id: target.id, email: target.email, is_active: target.is_active } };
+  }
+
+  async changeTwoFactor(actorId: string, targetId: string, enabled: boolean) {
+    const target = await this.userRepository.findOne({ where: { id: targetId } });
+    if (!target) throw new NotFoundException('Không tìm thấy tài khoản.');
+    if (target.role === 'USER' && enabled) throw new BadRequestException('2FA quản trị chỉ áp dụng cho tài khoản có quyền quản trị.');
+    target.two_factor_enabled = Boolean(enabled);
+    await this.userRepository.save(target);
+    return { success: true, user: { id: target.id, email: target.email, two_factor_enabled: target.two_factor_enabled } };
   }
 
   async upgradeVip(coupon: string, email?: string) {

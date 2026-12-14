@@ -13,3 +13,5 @@ export * from './bg-removal.service';
 export * from './ai-gateway.service';
 export * from './image-sanitizer.service';
 export * from './coupon.service';
+export * from './admin-audit.service';
+export * from './admin-analytics.service';

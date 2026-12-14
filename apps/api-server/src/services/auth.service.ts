@@ -90,11 +90,7 @@ export class AuthService {
 
   // ─── Login ───────────────────────────────────────────────────────────────────
 
-  async login(body: { email: string; password: string }): Promise<{
-    token: string;
-    expires_in: number;
-    user: Partial<UserEntity>;
-  }> {
+  async login(body: { email: string; password: string; otp?: string }): Promise<any> {
     const cleanEmail = body.email.trim().toLowerCase();
 
     const user = await this.userRepository.findOne({
@@ -116,6 +112,18 @@ export class AuthService {
       throw new UnauthorizedException(
         'Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.',
       );
+    }
+
+    if (user.two_factor_enabled) {
+      if (!body.otp) {
+        await this.sendOtp(cleanEmail, user.full_name);
+        return {
+          requires_2fa: true,
+          challenge_email: cleanEmail,
+          message: 'Mã OTP đã được gửi tới email quản trị.',
+        };
+      }
+      await this.verifyOtp(cleanEmail, body.otp);
     }
 
     const token = this.generateToken(user);

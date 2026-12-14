@@ -128,6 +128,8 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [awaitingOtp, setAwaitingOtp] = useState(false);
 
   // Visibility & Google OAuth states
   const [showPassword, setShowPassword] = useState(false);
@@ -161,6 +163,8 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
     setGoogleClientError(null);
     setClientErrors({});
     setAuthSuccess(false);
+    setAwaitingOtp(false);
+    setOtp("");
   };
 
   // Validate form with Zod
@@ -176,6 +180,10 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
           }
         }
         setClientErrors(errMap);
+        return false;
+      }
+      if (awaitingOtp && !/^\d{6}$/.test(otp)) {
+        setClientErrors({ otp: "Mã OTP phải gồm 6 chữ số." });
         return false;
       }
     } else {
@@ -212,7 +220,12 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
     }
 
     if (mode === "login") {
-      const res = await login({ email, password, rememberMe });
+      const res = await login({ email, password, rememberMe, ...(awaitingOtp ? { otp } : {}) });
+      if (res.requiresTwoFactor) {
+        setAwaitingOtp(true);
+        setSuccessMessage("Mã OTP đã được gửi tới email quản trị của bạn.");
+        return;
+      }
       if (res.success) {
         setAuthSuccess(true);
         setSuccessMessage("Đăng nhập thành công! Chào mừng bạn đến với WEARSY.");
@@ -531,6 +544,14 @@ export function LoginForm({ initialMode = "login" }: LoginFormProps) {
               </p>
             )}
           </div>
+
+          {mode === "login" && awaitingOtp && (
+            <div className="space-y-1 rounded-2xl border border-[#e8e1d1] bg-[#fbfaf8] p-4">
+              <Label htmlFor="otp" className="text-xs font-semibold text-[#111827] block">Mã OTP quản trị</Label>
+              <Input id="otp" inputMode="numeric" autoComplete="one-time-code" placeholder="Nhập 6 chữ số trong email" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} hasError={Boolean(clientErrors.otp)} disabled={isLoading || authSuccess} className="mt-2 h-11 rounded-[22px] bg-white text-center text-sm tracking-[0.35em]" />
+              {clientErrors.otp ? <p className="mt-1 text-xs text-rose-600">{clientErrors.otp}</p> : <p className="mt-1 text-[11px] text-[#8c877d]">Mã có hiệu lực trong 5 phút.</p>}
+            </div>
+          )}
 
           {/* Confirm Password (Dành cho Đăng Ký) */}
           {mode === "register" && (

@@ -2,6 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
+import { motion } from "framer-motion";
 import { Sparkles, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useStylistStore } from "@/lib/store/useStylistStore";
@@ -45,9 +46,9 @@ export function AiStylistLab() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start bg-[#FAFAFA] p-6 sm:p-10 rounded-[32px] border border-neutral-200/80 shadow-[0_12px_40px_rgba(24,24,27,0.05)]">
+        <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.55 }} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start bg-[#FAFAFA] p-4 sm:p-10 rounded-[32px] border border-neutral-200/80 shadow-[0_12px_40px_rgba(24,24,27,0.05)]">
           {/* Interactive Pill/Chip Selectors */}
-          <div className="lg:col-span-6 space-y-6">
+          <div className="lg:col-span-6 space-y-7 sm:space-y-6">
             {/* 1. Occasion Chips */}
             <div className="space-y-2.5">
               <label className="text-xs font-bold text-[#111827] uppercase tracking-wider block">
@@ -61,7 +62,7 @@ export function AiStylistLab() {
                       key={opt.id}
                       type="button"
                       onClick={() => setContext({ occasion: opt.id })}
-                      className={`px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold text-left border transition-all cursor-pointer ${
+                      className={`min-h-12 px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold text-left border transition-all cursor-pointer active:scale-[0.98] ${
                         active
                           ? "bg-[#18181B] text-white border-[#18181B] shadow-sm"
                           : "bg-white text-[#374151] border-neutral-200 hover:border-[#18181B]"
@@ -87,7 +88,7 @@ export function AiStylistLab() {
                       key={opt.id}
                       type="button"
                       onClick={() => setContext({ weather: opt.id })}
-                      className={`px-3 py-2.5 rounded-2xl text-xs font-semibold text-center border transition-all cursor-pointer ${
+                      className={`min-h-12 px-3 py-2.5 rounded-2xl text-xs font-semibold text-center border transition-all cursor-pointer active:scale-[0.98] ${
                         active
                           ? "bg-[#18181B] text-white border-[#18181B] shadow-sm"
                           : "bg-white text-[#374151] border-neutral-200 hover:border-[#18181B]"
@@ -113,7 +114,7 @@ export function AiStylistLab() {
                       key={opt.id}
                       type="button"
                       onClick={() => setContext({ undertone: opt.id })}
-                      className={`px-3 py-2.5 rounded-2xl text-xs font-semibold text-center border transition-all cursor-pointer ${
+                      className={`min-h-12 px-3 py-2.5 rounded-2xl text-xs font-semibold text-center border transition-all cursor-pointer active:scale-[0.98] ${
                         active
                           ? "bg-[#18181B] text-white border-[#18181B] shadow-sm"
                           : "bg-white text-[#374151] border-neutral-200 hover:border-[#18181B]"
@@ -131,7 +132,7 @@ export function AiStylistLab() {
               disabled={isGenerating}
               variant="default"
               size="lg"
-              className="w-full py-6 text-base font-bold shadow-md mt-2"
+              className="relative w-full min-h-14 py-6 text-base font-bold shadow-[0_14px_28px_rgba(24,24,27,0.18)] ring-1 ring-[#18181B]/10 transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 mt-2"
             >
               {isGenerating ? (
                 <>
@@ -183,7 +184,7 @@ export function AiStylistLab() {
               </p>
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

@@ -52,6 +52,7 @@ export const LoginSchema = z.object({
     .string()
     .min(1, "Vui lòng nhập mật khẩu.")
     .max(128, "Mật khẩu không được vượt quá 128 ký tự."),
+  otp: z.string().regex(/^\d{6}$/, "Mã OTP phải gồm 6 chữ số.").optional(),
   rememberMe: z.boolean().optional().default(false),
 });
 
@@ -78,6 +79,8 @@ export interface AuthApiResponseError {
   error: string;
   code?: string;
   fieldErrors?: Record<string, string>;
+  requires_2fa?: boolean;
+  challenge_email?: string;
 }
 
 export type AuthApiResponse = AuthApiResponseSuccess | AuthApiResponseError;

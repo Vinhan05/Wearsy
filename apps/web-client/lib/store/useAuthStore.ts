@@ -16,7 +16,7 @@ interface AuthState {
   fieldErrors: Record<string, string>;
 
   // Actions
-  login: (input: LoginInput) => Promise<{ success: boolean; user?: AuthUser; error?: string }>;
+  login: (input: LoginInput) => Promise<{ success: boolean; user?: AuthUser; error?: string; requiresTwoFactor?: boolean }>;
   loginWithGoogle: (accessToken: string) => Promise<{ success: boolean; user?: AuthUser; error?: string }>;
   register: (input: RegisterInput) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
@@ -50,6 +50,10 @@ export const useAuthStore = create<AuthState>((set) => ({
       const data: LoginApiResponse = await res.json();
 
       if (!res.ok || !data.success) {
+        if (data.success === false && data.requires_2fa) {
+          set({ isLoading: false, error: null, fieldErrors: {}, isAuthenticated: false, user: null });
+          return { success: false, requiresTwoFactor: true };
+        }
         const errorMsg = data.success === false ? data.error : "Đăng nhập không thành công.";
         const fErrors = data.success === false && data.fieldErrors ? data.fieldErrors : {};
         set({

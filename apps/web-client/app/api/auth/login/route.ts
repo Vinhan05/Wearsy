@@ -60,7 +60,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<LoginApiRespo
       );
     }
 
-    const { email, password, rememberMe } = parseResult.data;
+    const { email, password, rememberMe, otp } = parseResult.data;
     const cleanEmail = email.toLowerCase().trim();
 
     // 2. Xác thực trực tiếp với Backend API Server (Supabase PostgreSQL)
@@ -81,7 +81,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<LoginApiRespo
           Accept: "application/json",
           "X-Forwarded-For": req.headers.get("x-forwarded-for") || req.ip || "",
         },
-        body: JSON.stringify({ email: cleanEmail, password }),
+        body: JSON.stringify({ email: cleanEmail, password, otp }),
         signal: controller.signal,
         cache: "no-store",
       });
@@ -134,6 +134,9 @@ export async function POST(req: NextRequest): Promise<NextResponse<LoginApiRespo
     }
 
     const data = await backendRes.json();
+    if (data?.requires_2fa) {
+      return NextResponse.json({ success: false, requires_2fa: true, challenge_email: data.challenge_email, error: data.message || "Vui lòng nhập mã OTP đã gửi tới email quản trị." }, { status: 200 });
+    }
     const token: string | undefined = data?.token;
     const user: AuthUser | undefined = data?.user;
 
