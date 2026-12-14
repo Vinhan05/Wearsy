@@ -48,3 +48,27 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+tasks.configureEach {
+    val variant = when (name) {
+        "assembleRelease" -> "release"
+        "assembleDebug" -> "debug"
+        "assembleProfile" -> "profile"
+        else -> null
+    }
+    if (variant != null) {
+        doLast {
+            val apkOutDir = layout.buildDirectory.dir("outputs/apk/$variant").get().asFile
+            val flutterApkDir = rootProject.layout.buildDirectory.dir("app/outputs/flutter-apk").get().asFile
+            flutterApkDir.mkdirs()
+            apkOutDir.listFiles()?.filter { it.extension == "apk" }?.forEach { apk ->
+                val targetName = if (apk.name == "app-$variant.apk") {
+                    "WEARSY.apk"
+                } else {
+                    apk.name.replace(Regex("^app-"), "WEARSY-")
+                }
+                apk.copyTo(File(flutterApkDir, targetName), overwrite = true)
+            }
+        }
+    }
+}

@@ -3,7 +3,7 @@ class ApiConstants {
   static String get baseUrl {
     const envUrl = String.fromEnvironment('BACKEND_URL');
     if (envUrl.isNotEmpty) return envUrl;
-    return _customBaseUrl ?? 'https://wearsy-wd0c.onrender.com/v1';
+    return _customBaseUrl ?? 'https://wearsy-backend.onrender.com/v1';
   }
 
   static String? _customBaseUrl;
