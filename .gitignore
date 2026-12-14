@@ -2,6 +2,8 @@
 **/node_modules/
 **/dist/
 **/build/
+**/.next/
+*.tsbuildinfo
 **/.dart_tool/
 **/.pub-cache/
 **/.pub/
@@ -44,3 +46,7 @@ cache/
 *.apk
 releases/apk/*.apk
 !releases/apk/.gitkeep
+
+# Local tool skills & quarantine review folders
+Web/
+quarantine/
