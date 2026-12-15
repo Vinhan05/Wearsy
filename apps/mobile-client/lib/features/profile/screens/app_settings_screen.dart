@@ -202,7 +202,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   icon: Icons.headset_mic_outlined,
                   iconColor: const Color(0xFFEC4899),
                   title: isEn ? 'Contact Support' : 'Liên hệ hỗ trợ',
-                  subtitle: 'support@wearsy.app • 1900 6868',
+                  subtitle: 'wearsycontacts@gmail.com',
                   onTap: () => _showContactModal(context),
                 ),
                 _buildDivider(),
@@ -1156,21 +1156,14 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                 icon: Icons.email_outlined,
                 iconColor: const Color(0xFF3B82F6),
                 title: 'Email',
-                value: 'support@wearsy.app',
-              ),
-              const SizedBox(height: 10),
-              _buildContactTile(
-                icon: Icons.phone_in_talk_outlined,
-                iconColor: const Color(0xFF10B981),
-                title: isEn ? 'Hotline' : 'Đường dây nóng',
-                value: '1900 6868 (8:00 - 21:00)',
+                value: 'wearsycontacts@gmail.com',
               ),
               const SizedBox(height: 10),
               _buildContactTile(
                 icon: Icons.public_rounded,
                 iconColor: const Color(0xFF8B5CF6),
-                title: 'Website',
-                value: 'https://wearsy.app',
+                title: isEn ? 'Facebook Fanpage' : 'Fanpage Facebook',
+                value: 'https://www.facebook.com/profile.php?id=61595050553977',
               ),
               const SizedBox(height: 18),
               SizedBox(
@@ -1475,11 +1468,11 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                         ? '1. Information We Collect\nWe collect profile details (name, email, birthdate), wardrobe images, and style preferences to generate personalized fashion recommendations.\n\n'
                             '2. How We Protect Your Images\nImages of your clothing are stored with secure SSL/TLS encryption. We never sell or share your private clothing photos with third parties for marketing purposes.\n\n'
                             '3. Data Retention & Deletion\nYou have complete control over your data. You may delete individual clothing items or permanently erase your entire account via Settings at any time.\n\n'
-                            '4. Contact Us\nIf you have any questions regarding data protection, please email us at privacy@wearsy.app.'
+                            '4. Contact Us\nIf you have any questions regarding data protection, please email us at wearsycontacts@gmail.com.'
                         : '1. Dữ liệu thu thập\nWEARSY thu thập thông tin tài khoản cơ bản (tên, email), hình ảnh trang phục và sở thích phong cách để phục vụ tính năng tủ đồ số và gợi ý phối đồ AI.\n\n'
                             '2. Cam kết bảo mật hình ảnh\nHình ảnh quần áo của bạn được mã hóa an toàn qua giao thức SSL/TLS tiêu chuẩn. Chúng tôi tuyệt đối không chia sẻ hình ảnh cá nhân cho bên thứ ba vì mục đích quảng cáo.\n\n'
                             '3. Quyền xóa dữ liệu\nBạn có toàn quyền xóa từng món đồ hoặc xóa vĩnh viễn tài khoản cùng toàn bộ dữ liệu bất kỳ lúc nào.\n\n'
-                            '4. Liên hệ bảo mật\nMọi thắc mắc về quyền riêng tư, vui lòng gửi email về privacy@wearsy.app.',
+                            '4. Liên hệ bảo mật\nMọi thắc mắc về quyền riêng tư, vui lòng gửi email về wearsycontacts@gmail.com.',
                     style: AppFonts.inter(
                       fontSize: 13.5,
                       color: const Color(0xFF4B5563),
