@@ -38,6 +38,7 @@ jobs:
       image_tag: ${{ steps.meta.outputs.image_tag }}
       image_uri: ${{ steps.meta.outputs.image_uri }}
       commit_sha: ${{ steps.meta.outputs.commit_sha }}
+      repo_lower: ${{ steps.meta.outputs.repo_lower }}
     steps:
       - name: 📥 Checkout Source Code
         uses: actions/checkout@v4
@@ -46,12 +47,14 @@ jobs:
         id: meta
         run: |
           COMMIT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
           IMAGE_TAG="sha-${COMMIT_SHA}"
-          IMAGE_URI="ghcr.io/${{ github.repository }}/backend:${IMAGE_TAG}"
+          IMAGE_URI="ghcr.io/${REPO_LOWER}/backend:${IMAGE_TAG}"
 
           echo "image_tag=${IMAGE_TAG}" >> $GITHUB_OUTPUT
           echo "image_uri=${IMAGE_URI}" >> $GITHUB_OUTPUT
           echo "commit_sha=${COMMIT_SHA}" >> $GITHUB_OUTPUT
+          echo "repo_lower=${REPO_LOWER}" >> $GITHUB_OUTPUT
 
           echo "=========================================================="
           echo "Build Artifact Info:"
@@ -77,8 +80,8 @@ jobs:
           file: ./apps/api-server/Dockerfile
           push: true
           tags: |
-            ghcr.io/${{ github.repository }}/backend:${{ steps.meta.outputs.image_tag }}
-            ghcr.io/${{ github.repository }}/backend:latest
+            ghcr.io/${{ steps.meta.outputs.repo_lower }}/backend:${{ steps.meta.outputs.image_tag }}
+            ghcr.io/${{ steps.meta.outputs.repo_lower }}/backend:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -224,10 +227,10 @@ jobs:
           echo "Tagging image as prod-latest and prod-stable..."
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
           docker pull ${{ needs.build-and-push.outputs.image_uri }}
-          docker tag ${{ needs.build-and-push.outputs.image_uri }} ghcr.io/${{ github.repository }}/backend:prod-stable
-          docker tag ${{ needs.build-and-push.outputs.image_uri }} ghcr.io/${{ github.repository }}/backend:prod-latest
-          docker push ghcr.io/${{ github.repository }}/backend:prod-stable
-          docker push ghcr.io/${{ github.repository }}/backend:prod-latest
+          docker tag ${{ needs.build-and-push.outputs.image_uri }} ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-stable
+          docker tag ${{ needs.build-and-push.outputs.image_uri }} ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-latest
+          docker push ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-stable
+          docker push ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-latest
 
       - name: 🛡️ Safe Database Migration (Production)
         env:
@@ -272,7 +275,7 @@ jobs:
             docker run --rm -d --name prod-smoke-test -p 3000:3000 \
               -e NODE_ENV=production \
               -e DB_SYNCHRONIZE=false \
-              ghcr.io/${{ github.repository }}/backend:prod-stable || true
+              ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-stable || true
             sleep 5
             TARGET_URL="http://localhost:3000/api/v1/health"
           fi
@@ -331,7 +334,7 @@ jobs:
           echo "### 🚨 Production Deployment Incident & Rollback Report" >> $GITHUB_STEP_SUMMARY
           echo "- **Trạng thái**: Production Deployment hoặc Post-deployment Health Check thất bại." >> $GITHUB_STEP_SUMMARY
           echo "- **Hành động**: Đã kích hoạt cơ chế Rollback về phiên bản an toàn trước đó." >> $GITHUB_STEP_SUMMARY
-          echo "- **Phiên bản an toàn**: \`ghcr.io/${{ github.repository }}/backend:prod-stable\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Phiên bản an toàn**: \`ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-stable\`" >> $GITHUB_STEP_SUMMARY
           echo "- **Commit gây lỗi**: \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
 
   # =========================================================================
@@ -361,7 +364,7 @@ jobs:
             Hệ thống CI/CD đã tự động xác thực và triển khai thành công:
             - **CI Verification**: 100% Quality Gate Passed (Lint, Typecheck, Unit Tests, Integration Tests, Build).
             - **Staging Verification**: Smoke test Passed.
-            - **Production Deployment**: Sẵn sàng tại \`ghcr.io/${{ github.repository }}/backend:prod-stable\`.
+            - **Production Deployment**: Sẵn sàng tại \`ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-stable\`.
             - **Mobile APK**: Tải file đính kèm \`app-release.apk\` bên dưới để cài đặt.
           draft: false
           prerelease: false
