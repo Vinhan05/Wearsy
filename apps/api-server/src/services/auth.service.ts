@@ -223,11 +223,11 @@ export class AuthService {
         changed = true;
       }
       user.consentVersion =
-        body.consentVersion?.trim() || user.consentVersion || 'wearsy-privacy-v1';
+        body.consentVersion?.trim() ||
+        user.consentVersion ||
+        'wearsy-privacy-v1';
       user.analyticsConsent =
-        body.analyticsConsent === true
-          ? true
-          : user.analyticsConsent || false;
+        body.analyticsConsent === true ? true : user.analyticsConsent || false;
       changed = true;
       if (changed) {
         await this.userRepository.save(user);

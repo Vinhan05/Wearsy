@@ -173,9 +173,7 @@ export class UsersService {
 
     await Promise.all(
       wardrobeItems.map(async (item) => {
-        await this.cloudinaryService.deleteImageByUrl(
-          item.image_url,
-        );
+        await this.cloudinaryService.deleteImageByUrl(item.image_url);
         if (item.bg_removed_url) {
           await this.cloudinaryService.deleteImageByUrl(item.bg_removed_url);
         }
