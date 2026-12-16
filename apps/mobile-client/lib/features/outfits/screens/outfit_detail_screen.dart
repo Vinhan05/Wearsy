@@ -372,7 +372,8 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
         Provider.of<LanguageProvider>(context, listen: false).isEnglish;
     final wardrobe = Provider.of<WardrobeProvider>(context, listen: false);
     final currentItemId = _items[index]['id'];
-    final candidates = wardrobe.allItems.where((i) => i.id != currentItemId).toList();
+    final candidates =
+        wardrobe.allItems.where((i) => i.id != currentItemId).toList();
 
     if (candidates.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(

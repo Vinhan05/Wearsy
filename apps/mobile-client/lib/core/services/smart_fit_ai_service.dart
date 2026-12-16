@@ -183,19 +183,27 @@ class SmartFitAiService {
       finalItemIds = List<String>.from(validIds);
 
       // Kiểm tra bảo đảm outfit luôn có cả Thân trên (Áo) và Thân dưới (Quần/Váy) nếu tủ đồ có sẵn
-      final currentItems = wardrobeItems.where((i) => finalItemIds.contains(i.id)).toList();
-      final hasTop = currentItems.any((i) => i.category == WardrobeCategory.tops);
-      final hasBottom = currentItems.any((i) => i.category == WardrobeCategory.bottoms);
-      final hasDress = currentItems.any((i) => i.category == WardrobeCategory.dresses);
+      final currentItems =
+          wardrobeItems.where((i) => finalItemIds.contains(i.id)).toList();
+      final hasTop =
+          currentItems.any((i) => i.category == WardrobeCategory.tops);
+      final hasBottom =
+          currentItems.any((i) => i.category == WardrobeCategory.bottoms);
+      final hasDress =
+          currentItems.any((i) => i.category == WardrobeCategory.dresses);
 
       if (!hasBottom && !hasDress) {
-        final availableBottoms = wardrobeItems.where((i) => i.category == WardrobeCategory.bottoms).toList();
+        final availableBottoms = wardrobeItems
+            .where((i) => i.category == WardrobeCategory.bottoms)
+            .toList();
         if (availableBottoms.isNotEmpty) {
           finalItemIds.add(availableBottoms.first.id);
         }
       }
       if (!hasTop && !hasDress) {
-        final availableTops = wardrobeItems.where((i) => i.category == WardrobeCategory.tops).toList();
+        final availableTops = wardrobeItems
+            .where((i) => i.category == WardrobeCategory.tops)
+            .toList();
         if (availableTops.isNotEmpty) {
           finalItemIds.insert(0, availableTops.first.id);
         }
@@ -305,11 +313,19 @@ class SmartFitAiService {
     }
 
     // Phân loại các món đồ theo slot trang phục
-    final tops = sortedItems.where((i) => i.category == WardrobeCategory.tops).toList();
-    final bottoms = sortedItems.where((i) => i.category == WardrobeCategory.bottoms).toList();
-    final dresses = sortedItems.where((i) => i.category == WardrobeCategory.dresses).toList();
-    final outerwear = sortedItems.where((i) => i.category == WardrobeCategory.outerwear).toList();
-    final shoes = sortedItems.where((i) => i.category == WardrobeCategory.shoes).toList();
+    final tops =
+        sortedItems.where((i) => i.category == WardrobeCategory.tops).toList();
+    final bottoms = sortedItems
+        .where((i) => i.category == WardrobeCategory.bottoms)
+        .toList();
+    final dresses = sortedItems
+        .where((i) => i.category == WardrobeCategory.dresses)
+        .toList();
+    final outerwear = sortedItems
+        .where((i) => i.category == WardrobeCategory.outerwear)
+        .toList();
+    final shoes =
+        sortedItems.where((i) => i.category == WardrobeCategory.shoes).toList();
 
     final List<WardrobeItemModel> selectedItems = [];
     final isDressOccasion = occasion.toLowerCase().contains('tiệc') ||
@@ -407,15 +423,17 @@ class SmartFitAiService {
     );
 
     // 1. Kiểm tra xem tin nhắn gần nhất có chứa link mua sắm (Shopee, TikTok, Lazada...) không
-    final lastUserMsg = messages.reversed
-        .firstWhere((m) => m['role'] == 'user', orElse: () => {'content': ''})['content'] ?? '';
+    final lastUserMsg = messages.reversed.firstWhere((m) => m['role'] == 'user',
+            orElse: () => {'content': ''})['content'] ??
+        '';
     final urlMatch = RegExp(r'https?://[^\s]+').firstMatch(lastUserMsg);
     Map<String, String>? productPreview;
 
     if (urlMatch != null) {
       final rawUrl = urlMatch.group(0)!;
       try {
-        final meta = await SmartShoppingAiService.fetchRealMetadataFromUrl(rawUrl);
+        final meta =
+            await SmartShoppingAiService.fetchRealMetadataFromUrl(rawUrl);
         final parsed = SmartShoppingAiService.parseProductFromUrl(rawUrl);
         final title = (meta['title'] != null && meta['title']!.isNotEmpty)
             ? meta['title']!
@@ -429,18 +447,21 @@ class SmartFitAiService {
           'category': parsed.category.displayName,
         };
       } catch (e) {
-        debugPrint('[SmartFitAiService] Error fetching product url metadata: $e');
+        debugPrint(
+            '[SmartFitAiService] Error fetching product url metadata: $e');
       }
     }
 
     // 2. Làm giàu ngữ cảnh tin nhắn nếu có link sản phẩm
     final enrichedMessages = List<Map<String, String>>.from(messages);
     if (productPreview != null && enrichedMessages.isNotEmpty) {
-      final lastIdx = enrichedMessages.lastIndexWhere((m) => m['role'] == 'user');
+      final lastIdx =
+          enrichedMessages.lastIndexWhere((m) => m['role'] == 'user');
       if (lastIdx != -1) {
         enrichedMessages[lastIdx] = {
           'role': 'user',
-          'content': '${enrichedMessages[lastIdx]['content']}\n\n[Dữ liệu sản phẩm từ ${productPreview['platform']}]\n- Tên món đồ: ${productPreview['title']}\n- Phân loại: ${productPreview['category']}\n- Ảnh: ${productPreview['image_url']}\n- Link: ${productPreview['url']}\n(Stylist hãy phân tích món đồ này có hợp vóc dáng không và chỉ rõ những món CỤ THỂ NÀO TRONG TỦ ĐỒ của bạn có thể phối cùng món này nhé!)',
+          'content':
+              '${enrichedMessages[lastIdx]['content']}\n\n[Dữ liệu sản phẩm từ ${productPreview['platform']}]\n- Tên món đồ: ${productPreview['title']}\n- Phân loại: ${productPreview['category']}\n- Ảnh: ${productPreview['image_url']}\n- Link: ${productPreview['url']}\n(Stylist hãy phân tích món đồ này có hợp vóc dáng không và chỉ rõ những món CỤ THỂ NÀO TRONG TỦ ĐỒ của bạn có thể phối cùng món này nhé!)',
         };
       }
     }
@@ -561,7 +582,8 @@ class SmartFitAiService {
         : (gender.toLowerCase().contains('nữ') ? 'chị' : 'bạn');
     return {
       'action': 'CONVERSATION',
-      'reply': 'Chào $salutation $userName! Dựa vào thời tiết và tính chất sự kiện, $salutation muốn đi dự tiệc loại nào thế ạ? Đám cưới ở khách sạn sang trọng hay tiệc ngoài trời, để em gợi ý set đồ chuẩn nhất từ tủ đồ nhé!',
+      'reply':
+          'Chào $salutation $userName! Dựa vào thời tiết và tính chất sự kiện, $salutation muốn đi dự tiệc loại nào thế ạ? Đám cưới ở khách sạn sang trọng hay tiệc ngoài trời, để em gợi ý set đồ chuẩn nhất từ tủ đồ nhé!',
       if (productPreview != null) 'product_preview': productPreview,
     };
   }
@@ -623,14 +645,18 @@ NGUYÊN TẮC TƯ VẤN THỜI TRANG TINH TẾ & THIẾT THỰC (BẮT BUỘC TU
 ''';
 
     final contents = <Map<String, dynamic>>[];
-    final recentMsgs = messages.length > 8 ? messages.sublist(messages.length - 8) : messages;
+    final recentMsgs =
+        messages.length > 8 ? messages.sublist(messages.length - 8) : messages;
     for (final m in recentMsgs) {
-      final role = (m['role'] == 'assistant' || m['role'] == 'model') ? 'model' : 'user';
+      final role =
+          (m['role'] == 'assistant' || m['role'] == 'model') ? 'model' : 'user';
       final text = m['content'] ?? '';
       if (text.trim().isNotEmpty) {
         contents.add({
           'role': role,
-          'parts': [{'text': text}],
+          'parts': [
+            {'text': text}
+          ],
         });
       }
     }
@@ -639,7 +665,9 @@ NGUYÊN TẮC TƯ VẤN THỜI TRANG TINH TẾ & THIẾT THỰC (BẮT BUỘC TU
 
     final payload = {
       'system_instruction': {
-        'parts': [{'text': systemInstruction}],
+        'parts': [
+          {'text': systemInstruction}
+        ],
       },
       'contents': contents,
       'generationConfig': {
@@ -681,7 +709,8 @@ NGUYÊN TẮC TƯ VẤN THỜI TRANG TINH TẾ & THIẾT THỰC (BẮT BUỘC TU
 
               rawText = rawText.trim();
               if (rawText.contains('```json')) {
-                final jsonPart = rawText.split('```json')[1].split('```')[0].trim();
+                final jsonPart =
+                    rawText.split('```json')[1].split('```')[0].trim();
                 try {
                   final parsedJson = jsonDecode(jsonPart);
                   if (parsedJson['action'] == 'FINALIZE_OUTFIT') {
@@ -689,13 +718,16 @@ NGUYÊN TẮC TƯ VẤN THỜI TRANG TINH TẾ & THIẾT THỰC (BẮT BUỘC TU
                       parsedJson,
                       wardrobeItems,
                       bodyAnalysis,
-                      messages.isNotEmpty ? messages.last['content'] ?? 'Đi tiệc' : 'Đi tiệc',
+                      messages.isNotEmpty
+                          ? messages.last['content'] ?? 'Đi tiệc'
+                          : 'Đi tiệc',
                     );
                     return {
                       'action': 'FINALIZE_OUTFIT',
                       'reply': parsedJson['reply'] ?? outfit.aiReason,
                       'outfit': outfit,
-                      if (productPreview != null) 'product_preview': productPreview,
+                      if (productPreview != null)
+                        'product_preview': productPreview,
                     };
                   }
                 } catch (_) {}
@@ -709,13 +741,16 @@ NGUYÊN TẮC TƯ VẤN THỜI TRANG TINH TẾ & THIẾT THỰC (BẮT BUỘC TU
                       parsedJson,
                       wardrobeItems,
                       bodyAnalysis,
-                      messages.isNotEmpty ? messages.last['content'] ?? 'Đi tiệc' : 'Đi tiệc',
+                      messages.isNotEmpty
+                          ? messages.last['content'] ?? 'Đi tiệc'
+                          : 'Đi tiệc',
                     );
                     return {
                       'action': 'FINALIZE_OUTFIT',
                       'reply': parsedJson['reply'] ?? outfit.aiReason,
                       'outfit': outfit,
-                      if (productPreview != null) 'product_preview': productPreview,
+                      if (productPreview != null)
+                        'product_preview': productPreview,
                     };
                   }
                 } catch (_) {}

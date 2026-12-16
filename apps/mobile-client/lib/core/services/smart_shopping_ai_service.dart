@@ -1239,12 +1239,20 @@ Hãy phân tích tính tương thích trước khi mua:
     }
 
     // Phân loại các món đồ trong tủ theo danh mục chính xác
-    final tops = compItems.where((i) => i.category == WardrobeCategory.tops).toList();
-    final bottoms = compItems.where((i) => i.category == WardrobeCategory.bottoms).toList();
-    final dresses = compItems.where((i) => i.category == WardrobeCategory.dresses).toList();
-    final outerwears = compItems.where((i) => i.category == WardrobeCategory.outerwear).toList();
-    final shoes = compItems.where((i) => i.category == WardrobeCategory.shoes).toList();
-    final accessories = compItems.where((i) => i.category == WardrobeCategory.accessories).toList();
+    final tops =
+        compItems.where((i) => i.category == WardrobeCategory.tops).toList();
+    final bottoms =
+        compItems.where((i) => i.category == WardrobeCategory.bottoms).toList();
+    final dresses =
+        compItems.where((i) => i.category == WardrobeCategory.dresses).toList();
+    final outerwears = compItems
+        .where((i) => i.category == WardrobeCategory.outerwear)
+        .toList();
+    final shoes =
+        compItems.where((i) => i.category == WardrobeCategory.shoes).toList();
+    final accessories = compItems
+        .where((i) => i.category == WardrobeCategory.accessories)
+        .toList();
 
     // Hàm chọn set đồ hoàn chỉnh (BẮT BUỘC có cả Thân trên + Thân dưới)
     List<WardrobeItemModel> selectWearableSet(int variant) {
@@ -1255,10 +1263,12 @@ Hãy phân tích tính tương thích trước khi mua:
           // Món mới là Giày hoặc Phụ kiện -> BẮT BUỘC trong tủ phải lấy 1 Áo + 1 Quần (hoặc 1 Đầm)
           if (tops.isNotEmpty && bottoms.isNotEmpty) {
             final top = tops.length > variant ? tops[variant] : tops.first;
-            final bottom = bottoms.length > variant ? bottoms[variant] : bottoms.first;
+            final bottom =
+                bottoms.length > variant ? bottoms[variant] : bottoms.first;
             selected.addAll([top, bottom]);
           } else if (dresses.isNotEmpty) {
-            final dress = dresses.length > variant ? dresses[variant] : dresses.first;
+            final dress =
+                dresses.length > variant ? dresses[variant] : dresses.first;
             selected.add(dress);
             if (outerwears.isNotEmpty) selected.add(outerwears.first);
           } else if (tops.isNotEmpty) {
@@ -1273,10 +1283,12 @@ Hãy phân tích tính tương thích trước khi mua:
         case WardrobeCategory.tops:
           // Món mới là Áo -> BẮT BUỘC ghép với 1 Quần/Váy (+ 1 Giày hoặc Phụ kiện)
           if (bottoms.isNotEmpty) {
-            final bottom = bottoms.length > variant ? bottoms[variant] : bottoms.first;
+            final bottom =
+                bottoms.length > variant ? bottoms[variant] : bottoms.first;
             selected.add(bottom);
             if (shoes.isNotEmpty) {
-              selected.add(shoes.length > variant ? shoes[variant] : shoes.first);
+              selected
+                  .add(shoes.length > variant ? shoes[variant] : shoes.first);
             } else if (accessories.isNotEmpty) {
               selected.add(accessories.first);
             } else if (outerwears.isNotEmpty) {
@@ -1293,7 +1305,8 @@ Hãy phân tích tính tương thích trước khi mua:
             final top = tops.length > variant ? tops[variant] : tops.first;
             selected.add(top);
             if (shoes.isNotEmpty) {
-              selected.add(shoes.length > variant ? shoes[variant] : shoes.first);
+              selected
+                  .add(shoes.length > variant ? shoes[variant] : shoes.first);
             } else if (accessories.isNotEmpty) {
               selected.add(accessories.first);
             } else if (outerwears.isNotEmpty) {
@@ -1306,7 +1319,8 @@ Hãy phân tích tính tương thích trước khi mua:
           // Món mới là Áo khoác -> BẮT BUỘC ghép với 1 Áo mặc trong + 1 Quần (hoặc 1 Đầm)
           if (tops.isNotEmpty && bottoms.isNotEmpty) {
             final top = tops.length > variant ? tops[variant] : tops.first;
-            final bottom = bottoms.length > variant ? bottoms[variant] : bottoms.first;
+            final bottom =
+                bottoms.length > variant ? bottoms[variant] : bottoms.first;
             selected.addAll([top, bottom]);
           } else if (dresses.isNotEmpty) {
             selected.add(dresses.first);
@@ -1345,7 +1359,8 @@ Hãy phân tích tính tương thích trước khi mua:
         title: 'Streetwear & Dạo Phố Năng Động',
         style: 'Trendy Casual',
         wardrobeItems: set1Items,
-        stylingTip: 'Kết hợp ${product.title} cùng $names để tạo tổng thể trẻ trung, phóng khoáng và chuẩn tỷ lệ 1/3 - 2/3.',
+        stylingTip:
+            'Kết hợp ${product.title} cùng $names để tạo tổng thể trẻ trung, phóng khoáng và chuẩn tỷ lệ 1/3 - 2/3.',
       ));
     }
 
@@ -1357,7 +1372,8 @@ Hãy phân tích tính tương thích trước khi mua:
         title: 'Smart Casual & Gặp Gỡ Lịch Sự',
         style: 'Smart Casual',
         wardrobeItems: set2Items,
-        stylingTip: 'Phối ${product.title} cùng $names tạo diện mạo chỉn chu, thanh lịch và cực kỳ tôn dáng.',
+        stylingTip:
+            'Phối ${product.title} cùng $names tạo diện mạo chỉn chu, thanh lịch và cực kỳ tôn dáng.',
       ));
     }
 

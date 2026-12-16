@@ -37,7 +37,8 @@ class _OutfitScreenState extends State<OutfitScreen> {
         wardrobeItems: wardrobe.allItems,
         heightCm: 172.0,
         weightKg: 65.0,
-        occasion: '$_selectedContext • $_selectedStyle (Thời tiết $_selectedWeather)',
+        occasion:
+            '$_selectedContext • $_selectedStyle (Thời tiết $_selectedWeather)',
         stylePreference: _selectedStyle,
       );
     } catch (_) {

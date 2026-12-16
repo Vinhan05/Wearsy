@@ -431,8 +431,8 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
                 Row(
                   children: [
                     Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                         color: const Color(0xFFEE4D2D).withOpacity(0.12),
                         borderRadius: BorderRadius.circular(4),
@@ -783,7 +783,6 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
       ),
     );
   }
-
 
   Widget _buildItemThumbnail(WardrobeItemModel item) {
     final path = item.imageUrl;
