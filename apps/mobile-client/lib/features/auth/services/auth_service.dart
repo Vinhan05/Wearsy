@@ -172,7 +172,16 @@ class AuthService {
   }
 
   /// Real Google SSO Authentication with dynamic user profile extraction
-  Future<AuthSuccessData> loginWithGoogle() async {
+  Future<AuthSuccessData> loginWithGoogle({
+    bool consentAccepted = false,
+    bool analyticsConsent = false,
+  }) async {
+    if (!consentAccepted) {
+      throw ApiException(
+        statusCode: 400,
+        message: 'Bạn cần đồng ý xử lý dữ liệu cá nhân để tiếp tục.',
+      );
+    }
     // 1. Clear any stale session cache
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -244,6 +253,9 @@ class AuthService {
           'full_name': finalName,
           'avatar_url': photoUrl,
           'google_id': googleId,
+          'consentAccepted': consentAccepted,
+          'analyticsConsent': analyticsConsent,
+          'consentVersion': 'wearsy-privacy-v1',
         },
       );
       if (res is Map<String, dynamic> && res['user'] != null) {
@@ -252,6 +264,11 @@ class AuthService {
       }
     } catch (err) {
       debugPrint('[AuthService] Backend googleLogin sync error: $err');
+      if (err is ApiException) rethrow;
+      throw ApiException(
+        statusCode: 500,
+        message: 'Không thể đồng bộ tài khoản Google với máy chủ.',
+      );
     }
 
     final baseUser =
@@ -277,7 +294,16 @@ class AuthService {
   }
 
   /// Real Facebook SSO Authentication
-  Future<AuthSuccessData> loginWithFacebook() async {
+  Future<AuthSuccessData> loginWithFacebook({
+    bool consentAccepted = false,
+    bool analyticsConsent = false,
+  }) async {
+    if (!consentAccepted) {
+      throw ApiException(
+        statusCode: 400,
+        message: 'Bạn cần đồng ý xử lý dữ liệu cá nhân để tiếp tục.',
+      );
+    }
     String? realEmail;
     String? realName;
 
@@ -302,13 +328,25 @@ class AuthService {
     try {
       final res = await _apiClient.post(
         ApiConstants.facebookLogin,
-        body: {'email': finalEmail, 'full_name': finalName},
+        body: {
+          'email': finalEmail,
+          'full_name': finalName,
+          'consentAccepted': consentAccepted,
+          'analyticsConsent': analyticsConsent,
+          'consentVersion': 'wearsy-privacy-v1',
+        },
       );
       if (res is Map<String, dynamic> && res['user'] != null) {
         serverUser = UserModel.fromJson(res['user'] as Map<String, dynamic>);
         serverToken = res['token']?.toString();
       }
-    } catch (_) {}
+    } catch (err) {
+      if (err is ApiException) rethrow;
+      throw ApiException(
+        statusCode: 500,
+        message: 'Không thể đồng bộ tài khoản Facebook với máy chủ.',
+      );
+    }
 
     final baseUser =
         serverUser ?? await _getSavedOrMockUser(finalEmail, finalName);
@@ -339,7 +377,15 @@ class AuthService {
     required String password,
     String? gender,
     DateTime? birthDate,
+    bool consentAccepted = false,
+    bool analyticsConsent = false,
   }) async {
+    if (!consentAccepted) {
+      throw ApiException(
+        statusCode: 400,
+        message: 'Bạn cần đồng ý xử lý dữ liệu cá nhân trước khi đăng ký.',
+      );
+    }
     final cleanEmail = email.trim().toLowerCase();
 
     try {
@@ -349,6 +395,9 @@ class AuthService {
           'full_name': fullName,
           'email': cleanEmail,
           'password': password,
+          'consentAccepted': true,
+          'analyticsConsent': analyticsConsent,
+          'consentVersion': 'wearsy-privacy-v1',
         },
       );
       final authData = AuthSuccessData.fromJson(response);
@@ -360,24 +409,11 @@ class AuthService {
       );
       await _persistUserProfile(authData.user);
       return authData;
-    } catch (_) {
-      final baseUser = await _getSavedOrMockUser(cleanEmail, fullName);
-      final registeredUser = baseUser.copyWith(
-        email: cleanEmail,
-        fullName: fullName.isNotEmpty ? fullName : baseUser.fullName,
-      );
-      final token = 'registered_token_${DateTime.now().millisecondsSinceEpoch}';
-      await TokenStorage.saveSession(
-        token: token,
-        userId: registeredUser.id,
-        email: cleanEmail,
-        fullName: registeredUser.fullName,
-      );
-      await persistUserProfile(registeredUser);
-      return AuthSuccessData(
-        token: token,
-        expiresIn: 86400,
-        user: registeredUser,
+    } catch (e) {
+      if (e is ApiException) rethrow;
+      throw ApiException(
+        statusCode: 500,
+        message: 'Không thể kết nối đến máy chủ để hoàn tất đăng ký.',
       );
     }
   }
@@ -634,9 +670,7 @@ class AuthService {
     final email = await TokenStorage.getUserEmail() ?? '';
     final cleanEmail = email.trim().toLowerCase();
 
-    try {
-      await _apiClient.delete('/users/profile');
-    } catch (_) {}
+    await _apiClient.delete('/users/profile');
 
     try {
       final prefs = await SharedPreferences.getInstance();

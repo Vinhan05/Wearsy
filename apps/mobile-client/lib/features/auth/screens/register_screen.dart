@@ -8,6 +8,7 @@ import '../../../core/utils/security_utils.dart';
 import '../../home/screens/main_navigation_screen.dart';
 import '../../wardrobe/providers/wardrobe_provider.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/privacy_consent_dialog.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -25,6 +26,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+  bool _consentAccepted = false;
+  bool _analyticsConsent = false;
 
   final String _selectedGender = 'Nam';
   final DateTime _selectedBirthDate = DateTime(2002, 5, 20);
@@ -40,6 +43,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   void _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
+    if (!_consentAccepted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Bạn cần đồng ý xử lý dữ liệu cá nhân trước khi đăng ký.',
+          ),
+          backgroundColor: AppTheme.accentColor,
+        ),
+      );
+      return;
+    }
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final email = _emailController.text.trim();
@@ -107,6 +121,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 _passwordController.text,
                 gender: _selectedGender,
                 birthDate: _selectedBirthDate,
+                consentAccepted: _consentAccepted,
+                analyticsConsent: _analyticsConsent,
               );
 
               if (!bottomSheetContext.mounted) return;
@@ -403,8 +419,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   void _handleGoogleLogin() async {
+    final consent = await showPrivacyConsentDialog(
+      context,
+      title: 'Đồng ý khi sử dụng Google',
+    );
+    if (consent == null || !mounted) return;
+
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final success = await authProvider.loginWithGoogle();
+    final success = await authProvider.loginWithGoogle(
+      consentAccepted: consent.consentAccepted,
+      analyticsConsent: consent.analyticsConsent,
+    );
     if (!mounted) return;
     if (success) {
       Navigator.pop(context); // return to main screen
@@ -691,6 +716,75 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             },
                           ),
                           const SizedBox(height: 24),
+
+                          CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            activeColor: AppTheme.primaryColor,
+                            value: _consentAccepted,
+                            onChanged: (value) {
+                              setState(() {
+                                _consentAccepted = value ?? false;
+                              });
+                            },
+                            title: Text(
+                              'Tôi đồng ý cho WEARSY thu thập và xử lý dữ liệu cá nhân (tên, email, ảnh trang phục) để cung cấp tủ đồ số và gợi ý phối đồ AI theo Chính sách bảo mật.',
+                              style: AppFonts.inter(
+                                fontSize: 12.5,
+                                color: AppTheme.darkTextPrimary,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                          CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            activeColor: AppTheme.primaryColor,
+                            value: _analyticsConsent,
+                            onChanged: (value) {
+                              setState(() {
+                                _analyticsConsent = value ?? false;
+                              });
+                            },
+                            title: Text(
+                              'Tôi đồng ý tùy chọn cho phép phân tích hành vi nhằm cải thiện trải nghiệm (không bắt buộc).',
+                              style: AppFonts.inter(
+                                fontSize: 12.5,
+                                color: AppTheme.darkTextSecondary,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: () {
+                                showModalBottomSheet(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  builder: (_) => Padding(
+                                    padding: const EdgeInsets.all(20),
+                                    child: SingleChildScrollView(
+                                      child: Text(
+                                        'Chính sách bảo mật WEARSY\n\n'
+                                        'WEARSY thu thập tên, email, ảnh trang phục, sở thích phong cách và dữ liệu sử dụng để cung cấp tủ đồ số và gợi ý AI.\n\n'
+                                        'Dữ liệu có thể được xử lý bởi Render, Supabase, Cloudinary, Google Gemini, Google/Facebook Login và Gmail SMTP.\n\n'
+                                        'Bạn có quyền xem, chỉnh sửa, xóa, hạn chế xử lý, rút đồng ý và khiếu nại.\n\n'
+                                        'Liên hệ: privacy@wearsy.app',
+                                        style: AppFonts.inter(
+                                          fontSize: 13,
+                                          color: const Color(0xFF4B5563),
+                                          height: 1.6,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: const Text('Xem Chính sách bảo mật'),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
 
                           // Submit Button
                           SizedBox(

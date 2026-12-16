@@ -1,13 +1,26 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { UserEntity } from '../models/user.entity';
+import { UserProfileEntity } from '../models/user-profile.entity';
+import { WardrobeItemEntity } from '../models/wardrobe-item.entity';
+import { OutfitEntity } from '../models/outfit.entity';
+import { OutfitItemEntity } from '../models/outfit-item.entity';
+import { ShoppingCheckLogEntity } from '../models/shopping-check-log.entity';
+import { CloudinaryService } from './cloudinary.service';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
+    @InjectRepository(WardrobeItemEntity)
+    private readonly wardrobeRepository: Repository<WardrobeItemEntity>,
+    @InjectRepository(OutfitEntity)
+    private readonly outfitRepository: Repository<OutfitEntity>,
+    @InjectRepository(ShoppingCheckLogEntity)
+    private readonly shoppingLogRepository: Repository<ShoppingCheckLogEntity>,
+    private readonly cloudinaryService: CloudinaryService,
   ) {}
 
   async upgradeVip(coupon: string, email?: string) {
@@ -126,6 +139,80 @@ export class UsersService {
       role: user.role,
       is_vip: user.is_vip,
       vip_expires_at: user.vip_expires_at,
+    };
+  }
+
+  async deleteAccount(userId: string) {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new BadRequestException('Không tìm thấy tài khoản người dùng!');
+    }
+
+    const wardrobeItems = await this.wardrobeRepository.find({
+      where: { user_id: userId },
+    });
+    const outfits = await this.outfitRepository.find({
+      where: { user_id: userId },
+    });
+    const outfitIds = outfits.map((outfit) => outfit.id);
+    const wardrobeIds = wardrobeItems.map((item) => item.id);
+
+    await this.userRepository.manager.transaction(async (manager) => {
+      if (outfitIds.length > 0) {
+        await manager.delete(OutfitItemEntity, { outfit_id: In(outfitIds) });
+      }
+      if (wardrobeIds.length > 0) {
+        await manager.delete(OutfitItemEntity, { item_id: In(wardrobeIds) });
+      }
+      await manager.delete(OutfitEntity, { user_id: userId });
+      await manager.delete(WardrobeItemEntity, { user_id: userId });
+      await manager.delete(ShoppingCheckLogEntity, { user_id: userId });
+      await manager.delete(UserProfileEntity, { user_id: userId });
+      await manager.delete(UserEntity, { id: userId });
+    });
+
+    await Promise.all(
+      wardrobeItems.map(async (item) => {
+        await this.cloudinaryService.deleteImageByUrl(
+          item.image_url,
+        );
+        if (item.bg_removed_url) {
+          await this.cloudinaryService.deleteImageByUrl(item.bg_removed_url);
+        }
+      }),
+    );
+
+    return {
+      success: true,
+      message: 'Tài khoản và dữ liệu liên quan đã được xóa vĩnh viễn.',
+    };
+  }
+
+  async updateConsent(
+    userId: string,
+    analyticsConsent?: boolean,
+    consentVersion?: string,
+  ) {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new BadRequestException('Không tìm thấy tài khoản người dùng!');
+    }
+
+    if (analyticsConsent !== undefined) {
+      user.analyticsConsent = analyticsConsent;
+    }
+    if (consentVersion?.trim()) {
+      user.consentVersion = consentVersion.trim();
+      user.consentAcceptedAt = new Date();
+    }
+
+    await this.userRepository.save(user);
+
+    return {
+      success: true,
+      consentAcceptedAt: user.consentAcceptedAt,
+      consentVersion: user.consentVersion,
+      analyticsConsent: user.analyticsConsent,
     };
   }
 }

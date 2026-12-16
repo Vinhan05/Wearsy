@@ -36,6 +36,15 @@ export class UserEntity {
   @Column({ type: 'boolean', default: true })
   is_active: boolean;
 
+  @Column({ type: 'timestamp with time zone', nullable: true })
+  consentAcceptedAt: Date | null;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  consentVersion: string | null;
+
+  @Column({ type: 'boolean', default: false })
+  analyticsConsent: boolean;
+
   @Column({ type: 'varchar', length: 512, nullable: true })
   avatar_url: string | null;
 

@@ -1465,14 +1465,18 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   controller: scrollController,
                   child: Text(
                     isEn
-                        ? '1. Information We Collect\nWe collect profile details (name, email, birthdate), wardrobe images, and style preferences to generate personalized fashion recommendations.\n\n'
-                            '2. How We Protect Your Images\nImages of your clothing are stored with secure SSL/TLS encryption. We never sell or share your private clothing photos with third parties for marketing purposes.\n\n'
-                            '3. Data Retention & Deletion\nYou have complete control over your data. You may delete individual clothing items or permanently erase your entire account via Settings at any time.\n\n'
-                            '4. Contact Us\nIf you have any questions regarding data protection, please email us at wearsycontacts@gmail.com.'
-                        : '1. Dữ liệu thu thập\nWEARSY thu thập thông tin tài khoản cơ bản (tên, email), hình ảnh trang phục và sở thích phong cách để phục vụ tính năng tủ đồ số và gợi ý phối đồ AI.\n\n'
-                            '2. Cam kết bảo mật hình ảnh\nHình ảnh quần áo của bạn được mã hóa an toàn qua giao thức SSL/TLS tiêu chuẩn. Chúng tôi tuyệt đối không chia sẻ hình ảnh cá nhân cho bên thứ ba vì mục đích quảng cáo.\n\n'
-                            '3. Quyền xóa dữ liệu\nBạn có toàn quyền xóa từng món đồ hoặc xóa vĩnh viễn tài khoản cùng toàn bộ dữ liệu bất kỳ lúc nào.\n\n'
-                            '4. Liên hệ bảo mật\nMọi thắc mắc về quyền riêng tư, vui lòng gửi email về wearsycontacts@gmail.com.',
+                        ? '1. Data Collected\nWEARSY collects basic account data (name, email, birthdate and gender) and wardrobe data (clothing images, styles and usage behavior) to provide the digital wardrobe and AI recommendations.\n\n'
+                            '2. Third-Party Processing\nData may be processed by Render (Singapore), Supabase (ap-southeast-1, Singapore), Cloudinary, Google Gemini API, Google/Facebook sign-in services, and Gmail SMTP.\n\n'
+                            '3. Your Rights\nYou have the right to be informed, consent or withdraw consent, access, edit, delete or restrict data processing, object to processing, and lodge complaints.\n\n'
+                            '4. Request Timelines\nAcknowledgement: 2 working days. Access/edit: 10 working days (15 through a third party). Withdraw/restrict consent: 15 working days (20 through a third party). Deletion: 20 working days (30 through a third party).\n\n'
+                            '5. Retention & Deletion\nYou may delete clothing items or permanently erase the account and related server data in Settings.\n\n'
+                            '6. Contact Us\nprivacy@wearsy.app'
+                        : '1. Dữ liệu thu thập\nWEARSY thu thập dữ liệu tài khoản cơ bản (họ tên, email, ngày sinh, giới tính) và dữ liệu tủ đồ/hành vi sử dụng (ảnh trang phục, sở thích phong cách) để cung cấp tủ đồ số và gợi ý AI.\n\n'
+                            '2. Bên thứ ba xử lý dữ liệu\nDữ liệu có thể được xử lý bởi Render (Singapore), Supabase (ap-southeast-1, Singapore), Cloudinary, Google Gemini API, Google/Facebook Login và Gmail SMTP.\n\n'
+                            '3. Quyền của chủ thể dữ liệu\nBạn có quyền được biết, đồng ý/rút đồng ý, truy cập, chỉnh sửa, xóa, hạn chế xử lý, phản đối xử lý và khiếu nại.\n\n'
+                            '4. Thời hạn xử lý yêu cầu\nTiếp nhận: 2 ngày làm việc. Xem/chỉnh sửa: 10 ngày (15 ngày nếu qua bên thứ ba). Rút đồng ý/hạn chế: 15 ngày (20 ngày nếu qua bên thứ ba). Xóa dữ liệu: 20 ngày (30 ngày nếu qua bên thứ ba).\n\n'
+                            '5. Lưu trữ và xóa dữ liệu\nBạn có thể xóa từng món đồ hoặc xóa vĩnh viễn tài khoản cùng dữ liệu liên quan trên máy chủ trong phần Cài đặt.\n\n'
+                            '6. Liên hệ bảo mật\nprivacy@wearsy.app',
                     style: AppFonts.inter(
                       fontSize: 13.5,
                       color: const Color(0xFF4B5563),

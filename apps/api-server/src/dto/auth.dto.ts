@@ -5,6 +5,7 @@ import {
   IsString,
   MinLength,
   Matches,
+  IsBoolean,
 } from 'class-validator';
 
 export class RegisterDto {
@@ -23,6 +24,17 @@ export class RegisterDto {
   @IsString()
   @IsNotEmpty({ message: 'Họ tên không được để trống.' })
   full_name: string;
+
+  @IsBoolean({ message: 'Vui lòng xác nhận đồng ý xử lý dữ liệu.' })
+  consentAccepted: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  analyticsConsent?: boolean;
+
+  @IsString()
+  @IsOptional()
+  consentVersion?: string;
 }
 
 export class LoginDto {
@@ -55,6 +67,18 @@ export class SsoLoginDto {
   @IsString()
   @IsOptional()
   facebook_id?: string;
+
+  @IsBoolean({ message: 'Vui lòng xác nhận đồng ý xử lý dữ liệu.' })
+  @IsOptional()
+  consentAccepted?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  analyticsConsent?: boolean;
+
+  @IsString()
+  @IsOptional()
+  consentVersion?: string;
 }
 
 export class SendOtpDto {

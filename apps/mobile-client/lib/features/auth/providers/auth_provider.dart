@@ -84,12 +84,18 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> loginWithGoogle() async {
+  Future<bool> loginWithGoogle({
+    bool consentAccepted = false,
+    bool analyticsConsent = false,
+  }) async {
     _setLoading(true);
     _clearError();
 
     try {
-      final authData = await _authService.loginWithGoogle();
+      final authData = await _authService.loginWithGoogle(
+        consentAccepted: consentAccepted,
+        analyticsConsent: analyticsConsent,
+      );
       _user = authData.user;
       _status = AuthStatus.authenticated;
       await _setHasLoggedOut(false);
@@ -106,12 +112,18 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> loginWithFacebook() async {
+  Future<bool> loginWithFacebook({
+    bool consentAccepted = false,
+    bool analyticsConsent = false,
+  }) async {
     _setLoading(true);
     _clearError();
 
     try {
-      final authData = await _authService.loginWithFacebook();
+      final authData = await _authService.loginWithFacebook(
+        consentAccepted: consentAccepted,
+        analyticsConsent: analyticsConsent,
+      );
       _user = authData.user;
       _status = AuthStatus.authenticated;
       await _setHasLoggedOut(false);
@@ -131,6 +143,8 @@ class AuthProvider with ChangeNotifier {
     String password, {
     String? gender,
     DateTime? birthDate,
+    bool consentAccepted = false,
+    bool analyticsConsent = false,
   }) async {
     _setLoading(true);
     _clearError();
@@ -142,6 +156,8 @@ class AuthProvider with ChangeNotifier {
         password: password,
         gender: gender,
         birthDate: birthDate,
+        consentAccepted: consentAccepted,
+        analyticsConsent: analyticsConsent,
       );
       _user = authData.user;
       _status = AuthStatus.authenticated;
@@ -296,7 +312,11 @@ class AuthProvider with ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _setError('Xóa tài khoản thất bại. Vui lòng thử lại.');
+      if (e is ApiException) {
+        _setError(e.message);
+      } else {
+        _setError('Xóa tài khoản thất bại. Vui lòng thử lại.');
+      }
       return false;
     } finally {
       _setLoading(false);

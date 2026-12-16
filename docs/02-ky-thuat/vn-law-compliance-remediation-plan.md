@@ -88,3 +88,87 @@
 | **Bước 1 (Code Backend)** | Thêm `DELETE /v1/users/profile` (xóa DB + Cloudinary) và lưu `consentAcceptedAt` khi đăng ký | `users.controller.ts`, `users.service.ts`, `user.entity.ts`, `auth.service.ts` |
 | **Bước 2 (Code Mobile)** | Thêm checkbox đồng ý khi đăng ký/SSO; cập nhật `auth_service.dart` xử lý lỗi xóa tài khoản; cập nhật nội dung `_showPrivacyPolicyModal`; thêm ghi chú AI & tắt `usesCleartextTraffic` bản release | `register_screen.dart`, `auth_service.dart`, `app_settings_screen.dart`, `ai_stylist_chat_screen.dart`, `AndroidManifest.xml` |
 | **Bước 3 (Pháp lý trước khi public)** | Rà soát Chính sách bảo mật với luật sư; chuẩn bị hồ sơ chuyển dữ liệu xuyên biên giới (Mẫu 09) và quy trình 72h (Mẫu 08) | Tài liệu vận hành & pháp lý |
+
+---
+
+## 4. Bản cập nhật kế hoạch khắc phục — 16/12/2026
+
+> Kết quả dưới đây dựa trên rà soát mã nguồn và đối chiếu văn bản công khai tính đến 16/12/2026. Đây không phải kết luận pháp lý độc lập; trước khi public, cần luật sư hoặc tư vấn pháp lý xác nhận phạm vi áp dụng, miễn trừ và mẫu hồ sơ bắt buộc.
+
+### 4.1. Tình trạng thực thi hiện tại
+
+| Hạng mục | Trạng thái | Nhận xét |
+|---|---|---|
+| Đồng ý đăng ký bằng mật khẩu | Đã thêm | App kiểm tra checkbox bắt buộc; backend kiểm tra `consentAccepted === true` và lưu thời điểm, phiên bản consent. |
+| Đồng ý đăng nhập SSO | Đang hoàn thiện | Google/Facebook hiển thị dialog consent bắt buộc trước khi gọi nhà cung cấp; backend vẫn kiểm tra `consentAccepted === true`. Cần kiểm thử thiết bị thực tế. |
+| Xóa tài khoản server | Đã thêm | Endpoint JWT, transaction xóa DB và xóa ảnh Cloudinary đã được triển khai. Cần kiểm thử end-to-end. |
+| Chính sách bảo mật | Đang hoàn thiện | Modal đã bổ sung dữ liệu, bên thứ ba, quyền chủ thể và thời hạn phản hồi; consent đăng ký và SSO đã có liên kết/ngăn xem chính sách. Cần API quản lý yêu cầu chủ thể dữ liệu. |
+| Cảnh báo AI Gemini | Đã thêm | AI Stylist hiển thị thông báo nội dung/hình ảnh được xử lý qua Google Gemini. |
+| Cleartext traffic Android | Đã thêm | `usesCleartextTraffic=false`; cần kiểm tra build trên môi trường production và môi trường local. |
+
+### 4.2. Nguyên tắc ưu tiên trước khi public
+
+1. **Không suy đoán consent:** không tự động gửi `consentAccepted=true` cho luồng Google/Facebook nếu người dùng chưa chủ động xác nhận.
+2. **Không nuốt lỗi:** mọi yêu cầu xử lý dữ liệu cá nhân phải trả kết quả rõ ràng hoặc yêu cầu hỗ trợ.
+3. **Chỉ thu thập mục đích cần thiết:** đồng ý phân tích hành vi phải tách riêng và không bắt buộc.
+4. **Cho phép rút đồng ý:** consent không chỉ lưu khi đăng ký mà còn phải quản lý được sau đăng nhập.
+5. **Đối chiếu pháp lý bằng văn bản chính thức:** không dùng kết quả rà soát tự động làm thay tư vấn luật sư.
+
+### 4.3. Kế hoạch khắc phục chi tiết
+
+#### P0 — Chặn phát hành nếu chưa hoàn thành
+
+| Công việc | Phạm vi | Tiêu chí hoàn thành |
+|---|---|---|
+| Hoàn thiện consent SSO | Mobile + Backend | Google/Facebook lần đầu hiển thị checkbox consent bắt buộc và tùy chọn analytics; không gửi consent khi người dùng chưa chọn. |
+| Thêm liên kết Chính sách | `register_screen.dart`, `app_settings_screen.dart` | Nội dung consent có liên kết mở được Chính sách bảo mật và consent có phiên bản hiển thị rõ. |
+| Kiểm thử xóa tài khoản | Mobile + Backend + Database + Cloudinary | Tài khoản, profile, wardrobe, outfit, lịch sử shopping và ảnh liên quan bị xóa hoặc không truy xuất được; người dùng chỉ được điều hướng sau khi server xác nhận thành công. |
+| Xác định nghĩa vụ chuyển dữ liệu ra nước ngoài | Pháp lý + Backend | Danh sách thực tế dữ liệu, nhà cung cấp, quốc gia máy chủ và luồng chuyển dữ liệu được xác nhận; kết luận có/không thuộc hồ sơ bắt buộc được ghi bằng văn bản. |
+| Chuẩn bị hồ sơ Mẫu 09/DPA | Pháp lý | Hồ sơ đánh giá tác động chuyển dữ liệu ra nước ngoài, danh mục nhà cung cấp và DPA được ký hoặc có quyết định pháp lý tương ứng nếu bắt buộc. |
+| Chuẩn bị quy trình rò rỉ Mẫu 08 | Vận hành | Quy trình phát hiện, đánh giá, ghi nhận, thông báo nội bộ và cơ quan chuyên trách trong 72 giờ được phân công trách nhiệm. |
+
+#### P1 — Hoàn thành trước public hoặc ngay sau beta có kiểm soát
+
+| Công việc | Phạm vi | Tiêu chí hoàn thành |
+|---|---|---|
+| API quản lý consent | Backend | Có thể truy vấn, rút consent analytics và ghi nhận timestamp/phiên bản consent mới. |
+| Quyền rút đồng ý/hạn chế/xóa | Mobile + Backend | Người dùng có thể gửi yêu cầu, theo dõi trạng thái, nhận kết quả và được hướng dẫn kênh hỗ trợ. |
+| Quản lý yêu cầu chủ thể dữ liệu | Backend + vận hành | Có ticket ID, thời gian tiếp nhận, deadline nội bộ và nhật ký kết quả xem/chỉnh sửa/xóa/rút consent. |
+| Quy trình lưu trữ/xóa dữ liệu | Backend | Danh mục dữ liệu, thời hạn lưu trữ, dữ liệu cần giữ theo nghĩa vụ pháp lý và quy trình xóa không còn liên kết được tài liệu hóa. |
+| Xin quyền micro khi cần | Android/iOS | Micro chỉ xin quyền khi người dùng nhấn nút; có lý do ngắn gọn; iOS bổ sung mô tả phù hợp vào `Info.plist`. |
+| Gắn nhãn nội dung AI | Mobile | Ảnh/nội dung do AI tạo hoặc chỉnh sửa có nhãn nhận biết nếu tính năng export/share áp dụng quy định. |
+| Tách riêng backend và mobile production | Hạ tầng | API production dùng HTTPS; môi trường local không ảnh hưởng build release. |
+
+#### P2 — Tăng cường sau beta
+
+| Công việc | Phạm vi | Tiêu chí hoàn thành |
+|---|---|---|
+| DPIA/nhân sự bảo vệ dữ liệu | Pháp lý + vận hành | Xác định quy mô startup, chủ thể xử lý và thời điểm cần đánh giá tác động/cần nhân sự bảo vệ dữ liệu. |
+| Audit log xử lý dữ liệu | Backend | Ghi lịch sử xử lý consent, yêu cầu chủ thể dữ liệu và xóa tài khoản theo quyền truy cập tối thiểu. |
+| Kiểm tra kiểm toán định kỳ | Kỹ thuật + pháp lý | Có lịch rà soát thay đổi nhà cung cấp, dữ liệu thu thập, chính sách consent và bảo mật. |
+
+### 4.4. Kế hoạch theo mốc
+
+| Mốc | Hạng mục bắt buộc | Cổng nghiệm thu |
+|---|---|---|
+| **T1 — Trước soft launch** | Consent SSO, liên kết policy, xóa tài khoản end-to-end, HTTPS production | Test pass + không còn fallback nuốt lỗi liên quan consent/xóa tài khoản |
+| **T2 — Trước public launch** | DPA/hồ sơ chuyển dữ liệu, quy trình 72 giờ, quy trình yêu cầu chủ thể dữ liệu | Luật sư xác nhận và quy trình vận hành đã phân công |
+| **T3 — Sau public** | DPIA nhân sự nếu áp dụng, audit log, kiểm tra định kỳ | Biên bản rà soát và danh mục rủi ro còn mở |
+
+### 4.5. Đối chiếu trạng thái mã nguồn
+
+- Thêm hoặc cập nhật consent tại [auth.dto.ts](../../apps/api-server/src/dto/auth.dto.ts), [auth.service.ts](../../apps/api-server/src/services/auth.service.ts), [user.entity.ts](../../apps/api-server/src/models/user.entity.ts) và [register_screen.dart](../../apps/mobile-client/lib/features/auth/screens/register_screen.dart).
+- Xóa tài khoản tại [users.controller.ts](../../apps/api-server/src/controllers/users.controller.ts), [users.service.ts](../../apps/api-server/src/services/users.service.ts), [cloudinary.service.ts](../../apps/api-server/src/services/cloudinary.service.ts) và [auth_service.dart](../../apps/mobile-client/lib/features/auth/services/auth_service.dart).
+- Chính sách tại [app_settings_screen.dart](../../apps/mobile-client/lib/features/profile/screens/app_settings_screen.dart).
+- Minh bạch AI tại [ai_stylist_chat_screen.dart](../../apps/mobile-client/lib/features/outfits/screens/ai_stylist_chat_screen.dart).
+- Cấu hình kết nối Android tại [AndroidManifest.xml](../../apps/mobile-client/android/app/src/main/AndroidManifest.xml).
+
+### 4.6. Các điểm bắt buộc luật sư xác nhận
+
+- Tình trạng áp dụng chính xác của Luật 91/2025/QH15, Nghị định 356/2025/NĐ-CP, Luật 134/2025/QH15 và Nghị định 142/2026/NĐ-CP tại thời điểm launch.
+- WEARSY có thuộc đối tượng, quy mô và trường hợp miễn trừ nào theo Luật 91/2025/QH15 hay không.
+- Dữ liệu nào là dữ liệu cá nhân cơ bản, dữ liệu nhạy cảm, dữ liệu trẻ em hoặc dữ liệu hành vi cần consent riêng.
+- Dữ liệu ra nước ngoài có thuộc nghĩa vụ đánh giá/thông báo/nộp hồ sơ hay không.
+- Quy trình thông báo vi phạm/rò rỉ 72 giờ, mẫu hồ sơ và kênh nhận thông báo.
+- Tính chất hệ thống AI Stylist có phải danh mục AI rủi ro cao hay yêu cầu đánh giá/đăng ký/thẩm định chuyên biệt hay không.
+- Điều kiện gắn nhãn hoặc cảnh báo với ảnh/nội dung do AI tạo, chỉnh sửa hoặc khuyến nghị.

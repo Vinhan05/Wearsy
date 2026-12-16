@@ -11,6 +11,7 @@ import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/security_utils.dart';
 import '../../home/screens/main_navigation_screen.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/privacy_consent_dialog.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -200,8 +201,17 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _handleGoogleLogin() async {
+    final consent = await showPrivacyConsentDialog(
+      context,
+      title: 'Đồng ý khi sử dụng Google',
+    );
+    if (consent == null || !mounted) return;
+
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final success = await authProvider.loginWithGoogle();
+    final success = await authProvider.loginWithGoogle(
+      consentAccepted: consent.consentAccepted,
+      analyticsConsent: consent.analyticsConsent,
+    );
     if (!mounted) return;
     if (success) {
       final name = authProvider.user?.fullName ?? 'bạn';

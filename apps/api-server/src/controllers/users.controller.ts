@@ -7,14 +7,21 @@ import {
   Body,
   HttpCode,
   HttpStatus,
+  Delete,
+  Headers,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { UsersService } from '../services/users.service';
+import { JwtService } from '@nestjs/jwt';
 
 @ApiTags('Users & Premium')
 @Controller('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly jwtService: JwtService,
+  ) {}
 
   @Post('upgrade-vip')
   @HttpCode(HttpStatus.OK)
@@ -43,6 +50,63 @@ export class UsersController {
   })
   async updateProfile(@Body() body: any) {
     return this.usersService.updateProfile(body?.email, body);
+  }
+
+  @Delete('profile')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Xóa vĩnh viễn tài khoản và dữ liệu liên quan của chủ sở hữu',
+  })
+  async deleteProfile(@Headers('authorization') authHeader: string) {
+    const token = authHeader?.replace(/^Bearer\s+/i, '').trim();
+    if (!token) {
+      throw new UnauthorizedException('Yêu cầu đăng nhập để xóa tài khoản.');
+    }
+
+    let payload: any;
+    try {
+      payload = await this.jwtService.verifyAsync(token);
+    } catch {
+      throw new UnauthorizedException('Phiên đăng nhập không hợp lệ.');
+    }
+
+    const userId = payload?.sub ?? payload?.id;
+    if (!userId) {
+      throw new UnauthorizedException('Không xác định được chủ tài khoản.');
+    }
+
+    return this.usersService.deleteAccount(userId);
+  }
+
+  @Put('consent')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Cập nhật consent chủ thể dữ liệu' })
+  async updateConsent(
+    @Headers('authorization') authHeader: string,
+    @Body() body: { analyticsConsent?: boolean; consentVersion?: string },
+  ) {
+    const token = authHeader?.replace(/^Bearer\s+/i, '').trim();
+    if (!token) {
+      throw new UnauthorizedException('Yêu cầu đăng nhập.');
+    }
+
+    let payload: any;
+    try {
+      payload = await this.jwtService.verifyAsync(token);
+    } catch {
+      throw new UnauthorizedException('Phiên đăng nhập không hợp lệ.');
+    }
+
+    const userId = payload?.sub ?? payload?.id;
+    if (!userId) {
+      throw new UnauthorizedException('Không xác định được chủ tài khoản.');
+    }
+
+    return this.usersService.updateConsent(
+      userId,
+      body?.analyticsConsent,
+      body?.consentVersion,
+    );
   }
 
   @Get('style-profile')

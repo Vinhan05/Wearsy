@@ -171,4 +171,20 @@ export class CloudinaryService {
       : fileOrBuffer.buffer;
     return await this.imageSanitizerService.stripMetadata(buffer);
   }
+
+  async deleteImageByUrl(imageUrl: string): Promise<void> {
+    if (!imageUrl?.includes('/upload/')) return;
+
+    try {
+      const afterUpload = imageUrl.split('/upload/')[1];
+      const publicPath = afterUpload
+        .replace(/^v\d+\//, '')
+        .replace(/\.[^.]+$/, '');
+      await cloudinary.uploader.destroy(publicPath, { resource_type: 'image' });
+    } catch (error) {
+      this.logger.warn(
+        `Không thể xóa tài nguyên Cloudinary: ${error?.message || error}`,
+      );
+    }
+  }
 }

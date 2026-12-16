@@ -50,7 +50,15 @@ export class AuthService {
     email: string;
     password: string;
     full_name: string;
+    consentAccepted: boolean;
+    analyticsConsent?: boolean;
+    consentVersion?: string;
   }): Promise<{ token: string; user: Partial<UserEntity> }> {
+    if (body.consentAccepted !== true) {
+      throw new BadRequestException(
+        'Vui lòng xác nhận đồng ý xử lý dữ liệu cá nhân.',
+      );
+    }
     const cleanEmail = body.email.trim().toLowerCase();
 
     const existing = await this.userRepository.findOne({
@@ -72,6 +80,9 @@ export class AuthService {
       role: 'USER',
       is_vip: false,
       is_active: true,
+      consentAcceptedAt: new Date(),
+      consentVersion: body.consentVersion?.trim() || 'wearsy-privacy-v1',
+      analyticsConsent: body.analyticsConsent === true,
     });
     await this.userRepository.save(user);
 
@@ -139,11 +150,19 @@ export class AuthService {
     email: string;
     full_name?: string;
     avatar_url?: string;
+    consentAccepted?: boolean;
+    analyticsConsent?: boolean;
+    consentVersion?: string;
   }): Promise<{
     token: string;
     expires_in: number;
     user: Partial<UserEntity>;
   }> {
+    if (body.consentAccepted !== true) {
+      throw new BadRequestException(
+        'Vui lòng xác nhận đồng ý xử lý dữ liệu cá nhân.',
+      );
+    }
     const cleanEmail = (body.email || 'user.sso@wearsy.app')
       .trim()
       .toLowerCase();
@@ -163,6 +182,9 @@ export class AuthService {
         role: 'USER',
         is_vip: false,
         is_active: true,
+        consentAcceptedAt: new Date(),
+        consentVersion: body.consentVersion?.trim() || 'wearsy-privacy-v1',
+        analyticsConsent: body.analyticsConsent === true,
       });
       await this.userRepository.save(user);
     } else {
@@ -196,6 +218,17 @@ export class AuthService {
         user.avatar_url = body.avatar_url;
         changed = true;
       }
+      if (!user.consentAcceptedAt) {
+        user.consentAcceptedAt = new Date();
+        changed = true;
+      }
+      user.consentVersion =
+        body.consentVersion?.trim() || user.consentVersion || 'wearsy-privacy-v1';
+      user.analyticsConsent =
+        body.analyticsConsent === true
+          ? true
+          : user.analyticsConsent || false;
+      changed = true;
       if (changed) {
         await this.userRepository.save(user);
       }

@@ -51,7 +51,6 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
   @override
   void initState() {
     super.initState();
-    _initSpeech();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       setState(() {
         _messages.add(_ChatMessage(
@@ -63,24 +62,6 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
     });
   }
 
-  void _initSpeech() async {
-    try {
-      _speechAvailable = await _speech.initialize(
-        onStatus: (status) {
-          if (status == 'done' || status == 'notListening') {
-            if (mounted) setState(() => _isListening = false);
-          }
-        },
-        onError: (_) {
-          if (mounted) setState(() => _isListening = false);
-        },
-      );
-      if (mounted) setState(() {});
-    } catch (_) {
-      _speechAvailable = false;
-    }
-  }
-
   void _listenVoicePrompt() async {
     if (_isListening) {
       await _speech.stop();
@@ -89,6 +70,15 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
     }
 
     if (!_speechAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'WEARSY xin phép dùng micro để nhập nội dung bằng giọng nói.',
+          ),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 2),
+        ),
+      );
       try {
         _speechAvailable = await _speech.initialize(
           onStatus: (status) {
@@ -275,6 +265,25 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
         child: Column(
           children: [
             _buildHeaderBanner(),
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF7ED),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFFED7AA)),
+              ),
+              child: Text(
+                'Nội dung tin nhắn và hình ảnh của bạn được xử lý qua Google Gemini để gợi ý trang phục. Vui lòng không gửi thông tin cá nhân nhạy cảm.',
+                style: AppFonts.inter(
+                  fontSize: 11.5,
+                  color: const Color(0xFF9A3412),
+                  height: 1.35,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
             Expanded(child: _buildMessageList()),
             if (_isLoading) _buildLoadingIndicator(),
             _buildBottomSection(),
