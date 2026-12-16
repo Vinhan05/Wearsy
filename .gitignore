@@ -18,8 +18,10 @@
 *.ipr
 *.iws
 
-# System & Logs
+# System & Logs & Temp
 *.log
+tmp/
+downloads/
 .DS_Store
 Thumbs.db
 
