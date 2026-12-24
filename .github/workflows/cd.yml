@@ -181,6 +181,7 @@ jobs:
           DB_USERNAME: ${{ secrets.STAGING_DB_USERNAME }}
           DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
           DB_DATABASE: ${{ secrets.STAGING_DB_DATABASE }}
+          DB_SSL: 'true'
         run: |
           echo "Thực hiện kiểm tra và chạy Safe Database Migration trên Staging..."
           node infrastructure/scripts/migrate.js --dry-run
@@ -297,6 +298,7 @@ jobs:
           DB_USERNAME: ${{ secrets.PROD_DB_USERNAME }}
           DB_PASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
           DB_DATABASE: ${{ secrets.PROD_DB_DATABASE }}
+          DB_SSL: 'true'
         run: |
           echo "Thực hiện Safe Database Migration trên Production với Transaction Safety..."
           node infrastructure/scripts/migrate.js --dry-run

@@ -240,6 +240,7 @@ Tạo 2 môi trường:
 | `STAGING_DEPLOY_WEBHOOK_URL` | Webhook URL kích hoạt reload container Staging (Render, Railway, Portainer, v.v.) | Staging |
 | `STAGING_API_URL` | Domain API Staging để chạy Smoke Test (VD: `https://staging-api.wearsy.app`) | Staging |
 | `STAGING_DB_HOST` | Địa chỉ PostgreSQL Staging (dùng cho Safe Migration) | Staging |
+| `STAGING_DB_PORT` | Cổng PostgreSQL Staging (Supabase Session Pooler thường dùng `5432`) | Staging |
 | `STAGING_DB_USERNAME` | Tên đăng nhập DB Staging | Staging |
 | `STAGING_DB_PASSWORD` | Mật khẩu DB Staging | Staging |
 | `STAGING_DB_DATABASE` | Tên Database Staging | Staging |
@@ -250,13 +251,14 @@ Tạo 2 môi trường:
 | `ANDROID_KEY_ALIAS` | Alias của khóa ký Android release | Repository |
 | `ANDROID_KEY_PASSWORD` | Mật khẩu khóa ký Android release | Repository |
 | `PROD_DB_HOST` | Địa chỉ PostgreSQL Production | Production |
+| `PROD_DB_PORT` | Cổng PostgreSQL Production (Supabase Session Pooler thường dùng `5432`) | Production |
 | `PROD_DB_USERNAME` | Tên đăng nhập DB Production | Production |
 | `PROD_DB_PASSWORD` | Mật khẩu DB Production | Production |
 | `PROD_DB_DATABASE` | Tên Database Production | Production |
 | `ROLLBACK_WEBHOOK_URL` | Webhook kích hoạt rollback khẩn cấp; cần ở Repository secrets để rollback tự động dùng được | Repository |
 
 > [!NOTE]
-> Migration hỗ trợ `--dry-run`; webhook triển khai có thể không cấu hình, nhưng health check vẫn phải đạt. Các Android signing secrets là bắt buộc cho job build CD.
+> Migration hỗ trợ `--dry-run` và bật SSL cho các kết nối PostgreSQL từ xa. Với Supabase, dùng connection details của **Session Pooler** cho Render và migration runner; giữ host, username, password và database riêng giữa staging và production. Webhook triển khai có thể không cấu hình, nhưng health check vẫn phải đạt. Các Android signing secrets là bắt buộc cho job build CD.
 
 ### 7.3. Ký APK Android release
 - Tạo đủ 4 Android signing secrets ở **Repository secrets** (không chỉ Environment secrets), vì job build không gắn với GitHub Environment.
