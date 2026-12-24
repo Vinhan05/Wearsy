@@ -1,7 +1,15 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  UnsupportedMediaTypeException,
+} from '@nestjs/common';
 import * as sharpModule from 'sharp';
 const sharp = ((sharpModule as any).default ||
   sharpModule) as typeof sharpModule;
+
+const ALLOWED_IMAGE_FORMATS = new Set(['jpeg', 'png', 'webp']);
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_IMAGE_PIXELS = 40_000_000;
 
 export interface SanitizeResult {
   buffer: Buffer;
@@ -113,6 +121,19 @@ export class ImageSanitizerService {
    */
   async stripMetadata(buffer: Buffer): Promise<Buffer> {
     const result = await this.sanitize(buffer);
+    if (
+      !result.wasSanitized ||
+      !ALLOWED_IMAGE_FORMATS.has(result.format || '') ||
+      !result.width ||
+      !result.height ||
+      buffer.length > MAX_IMAGE_BYTES ||
+      result.buffer.length > MAX_IMAGE_BYTES ||
+      result.width * result.height > MAX_IMAGE_PIXELS
+    ) {
+      throw new UnsupportedMediaTypeException(
+        'Tệp phải là ảnh JPEG, PNG hoặc WEBP hợp lệ, tối đa 10 MB và 40 megapixel.',
+      );
+    }
     return result.buffer;
   }
 }

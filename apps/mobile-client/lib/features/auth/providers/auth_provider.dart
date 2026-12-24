@@ -141,6 +141,7 @@ class AuthProvider with ChangeNotifier {
     String fullName,
     String email,
     String password, {
+    required String emailVerificationToken,
     String? gender,
     DateTime? birthDate,
     bool consentAccepted = false,
@@ -154,6 +155,7 @@ class AuthProvider with ChangeNotifier {
         fullName: fullName,
         email: email,
         password: password,
+        emailVerificationToken: emailVerificationToken,
         gender: gender,
         birthDate: birthDate,
         consentAccepted: consentAccepted,
@@ -193,8 +195,17 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> verifyOtp(String email, String otpCode) async {
-    return await _authService.verifyOtp(email, otpCode);
+  Future<String?> verifyOtp(String email, String otpCode) async {
+    _clearError();
+    try {
+      return await _authService.verifyOtp(email, otpCode);
+    } on ApiException catch (e) {
+      _setError(e.message);
+      return null;
+    } catch (e) {
+      _setError('Không thể xác minh OTP. Vui lòng thử lại.');
+      return null;
+    }
   }
 
   Future<bool> updateStyleProfile(Map<String, dynamic> styleData) async {

@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import {
   OutfitEntity,
   OutfitItemEntity,
@@ -82,13 +82,19 @@ export class OutfitsService {
       });
     }
 
-    // Nếu gửi kèm danh sách đồ từ client (cho mục đích test/demo)
     if (
-      (!itemsToAnalyze || itemsToAnalyze.length === 0) &&
+      itemsToAnalyze.length === 0 &&
       dto.wardrobe_items &&
       dto.wardrobe_items.length > 0
     ) {
-      itemsToAnalyze = dto.wardrobe_items as any[];
+      const requestedIds = dto.wardrobe_items
+        .map((item) => item.id)
+        .filter((id): id is string => typeof id === 'string' && id.length > 0);
+      if (requestedIds.length > 0) {
+        itemsToAnalyze = await this.wardrobeItemRepo.find({
+          where: { user_id: userId, id: In(requestedIds), status: 'ACTIVE' },
+        });
+      }
     }
 
     // Format danh sách đồ

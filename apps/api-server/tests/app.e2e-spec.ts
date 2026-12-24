@@ -5,6 +5,7 @@ import { RoutesModule } from '../src/routes/routes.module';
 import { MailService } from '../src/services/mail.service';
 import { ConfigModule } from '@nestjs/config';
 import { DataSource } from 'typeorm';
+import { JwtService } from '@nestjs/jwt';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import {
   UserEntity,
@@ -14,12 +15,15 @@ import {
   OutfitEntity,
   OutfitItemEntity,
   ShoppingCheckLogEntity,
+  PendingEmailOtpEntity,
+  RevokedAccessTokenEntity,
 } from '../src/models';
 
 import { HealthController } from '../src/controllers/health.controller';
 
 describe('Auth Integration Tests (e2e)', () => {
   let app: INestApplication;
+  const originalJwtSecret = process.env.JWT_SECRET;
 
   const mockMailService = {
     sendOtpEmail: jest.fn().mockResolvedValue({
@@ -35,8 +39,61 @@ describe('Auth Integration Tests (e2e)', () => {
     save: jest.fn(async (dto) => ({ id: 'mock-id', ...dto })),
     update: jest.fn().mockResolvedValue({ affected: 1 }),
   };
+  const pendingOtpRows = new Map<string, Record<string, any>>();
+  const pendingOtpRepository = {
+    upsert: jest.fn(async (row: Record<string, any>) => {
+      pendingOtpRows.set(row.email, { ...row });
+      return { identifiers: [] };
+    }),
+    findOne: jest.fn(async ({ where }: { where: { email: string } }) => {
+      return pendingOtpRows.get(where.email) ?? null;
+    }),
+    delete: jest.fn(async (criteria: { email?: string; codeHash?: string }) => {
+      if (!criteria.email) return { affected: 0 };
+      const pending = pendingOtpRows.get(criteria.email);
+      if (
+        !pending ||
+        (criteria.codeHash && pending.codeHash !== criteria.codeHash)
+      ) {
+        return { affected: 0 };
+      }
+      pendingOtpRows.delete(criteria.email);
+      return { affected: 1 };
+    }),
+    update: jest.fn(
+      async (
+        criteria: { email: string; codeHash: string; failedAttempts: number },
+        changes: { failedAttempts: number },
+      ) => {
+        const pending = pendingOtpRows.get(criteria.email);
+        if (
+          !pending ||
+          pending.codeHash !== criteria.codeHash ||
+          pending.failedAttempts !== criteria.failedAttempts
+        ) {
+          return { affected: 0 };
+        }
+        Object.assign(pending, changes);
+        return { affected: 1 };
+      },
+    ),
+  };
+  const revokedTokenRows = new Map<string, Record<string, any>>();
+  const revokedTokenRepository = {
+    upsert: jest.fn(async (row: Record<string, any>) => {
+      revokedTokenRows.set(row.tokenHash, { ...row });
+      return { identifiers: [] };
+    }),
+    findOne: jest.fn(async ({ where }: { where: { tokenHash: string } }) => {
+      return revokedTokenRows.get(where.tokenHash) ?? null;
+    }),
+    delete: jest.fn().mockResolvedValue({ affected: 0 }),
+  };
 
   beforeAll(async () => {
+    process.env.JWT_SECRET =
+      'wearsy-e2e-only-test-secret-with-at-least-32-characters';
+
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [ConfigModule.forRoot({ isGlobal: true }), RoutesModule],
       controllers: [HealthController],
@@ -62,6 +119,10 @@ describe('Auth Integration Tests (e2e)', () => {
       .useValue(mockRepo)
       .overrideProvider(getRepositoryToken(ShoppingCheckLogEntity))
       .useValue(mockRepo)
+      .overrideProvider(getRepositoryToken(PendingEmailOtpEntity))
+      .useValue(pendingOtpRepository)
+      .overrideProvider(getRepositoryToken(RevokedAccessTokenEntity))
+      .useValue(revokedTokenRepository)
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -74,9 +135,19 @@ describe('Auth Integration Tests (e2e)', () => {
     await app.init();
   });
 
+  beforeEach(() => {
+    pendingOtpRows.clear();
+    revokedTokenRows.clear();
+  });
+
   afterAll(async () => {
     if (app) {
       await app.close();
+    }
+    if (originalJwtSecret === undefined) {
+      delete process.env.JWT_SECRET;
+    } else {
+      process.env.JWT_SECRET = originalJwtSecret;
     }
   });
 
@@ -142,6 +213,53 @@ describe('Auth Integration Tests (e2e)', () => {
         'Không tìm thấy yêu cầu xác thực OTP',
       );
     });
+
+    it('requires a verified-email token to register and rejects mismatched tokens', async () => {
+      const email = 'verified.registration@wearsy.app';
+      await request(app.getHttpServer())
+        .post('/auth/send-otp')
+        .send({ email })
+        .expect(200);
+
+      const otp = mockMailService.sendOtpEmail.mock.calls[
+        mockMailService.sendOtpEmail.mock.calls.length - 1
+      ][1] as string;
+      const verificationResponse = await request(app.getHttpServer())
+        .post('/auth/verify-otp')
+        .send({ email, otp })
+        .expect(200);
+      const verificationToken = verificationResponse.body
+        .verificationToken as string;
+
+      const registration = {
+        email,
+        password: 'valid-password-123',
+        full_name: 'Verified User',
+        consentAccepted: true,
+      };
+
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(registration)
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({
+          ...registration,
+          emailVerificationToken: app
+            .get(JwtService)
+            .sign({ sub: 'another@wearsy.app', purpose: 'email_verification' }),
+        })
+        .expect(401);
+
+      const registered = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ ...registration, emailVerificationToken: verificationToken })
+        .expect(201);
+
+      expect(registered.body.user.email).toBe(email);
+    });
   });
 
   describe('/health (GET)', () => {
@@ -155,6 +273,74 @@ describe('Auth Integration Tests (e2e)', () => {
       expect(response.body).toHaveProperty('version', '1.0.0');
       expect(response.body).toHaveProperty('uptime');
       expect(response.body).toHaveProperty('timestamp');
+    });
+
+    describe('Protected account and wardrobe endpoints', () => {
+      it('rejects requests without a bearer token', async () => {
+        await request(app.getHttpServer())
+          .get('/users/profile?email=other@wearsy.app')
+          .expect(401);
+
+        await request(app.getHttpServer())
+          .get('/wardrobe/items?user_id=another-user')
+          .expect(401);
+      });
+
+      it('rejects malformed bearer tokens', async () => {
+        await request(app.getHttpServer())
+          .get('/users/profile')
+          .set('Authorization', 'Bearer invalid-token')
+          .expect(401);
+      });
+
+      it('rejects email-verification tokens as access tokens', async () => {
+        const token = app.get(JwtService).sign({
+          sub: 'test@wearsy.app',
+          purpose: 'email_verification',
+        });
+
+        await request(app.getHttpServer())
+          .get('/users/profile')
+          .set('Authorization', `Bearer ${token}`)
+          .expect(401);
+      });
+
+      it('rejects a JWT after logout revokes it', async () => {
+        const token = app.get(JwtService).sign({
+          sub: 'mock-user-id',
+          email: 'test@wearsy.app',
+        });
+
+        await request(app.getHttpServer())
+          .post('/auth/logout')
+          .set('Authorization', `Bearer ${token}`)
+          .expect(200);
+
+        await request(app.getHttpServer())
+          .get('/users/profile')
+          .set('Authorization', `Bearer ${token}`)
+          .expect(401);
+      });
+
+      it('rejects Google sign-in when the provider ID token is missing', async () => {
+        await request(app.getHttpServer())
+          .post('/auth/google')
+          .send({
+            email: 'victim@wearsy.app',
+            consentAccepted: true,
+          })
+          .expect(401);
+      });
+
+      it('rejects Facebook sign-in when the provider access token is missing', async () => {
+        await request(app.getHttpServer())
+          .post('/auth/facebook')
+          .send({
+            email: 'victim@wearsy.app',
+            consentAccepted: true,
+          })
+          .expect(401);
+      });
     });
   });
 });

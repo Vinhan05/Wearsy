@@ -1,4 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
+import { ServiceUnavailableException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { UserEntity } from '../models/user.entity';
@@ -12,6 +14,7 @@ import { CloudinaryService } from './cloudinary.service';
 @Injectable()
 export class UsersService {
   constructor(
+    private readonly configService: ConfigService,
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
     @InjectRepository(WardrobeItemEntity)
@@ -25,8 +28,17 @@ export class UsersService {
 
   async upgradeVip(coupon: string, email?: string) {
     const cleanCoupon = (coupon || '').trim().toUpperCase();
+    const configuredCoupon = this.configService
+      .get<string>('VIP_UPGRADE_COUPON')
+      ?.trim()
+      .toUpperCase();
 
-    if (cleanCoupon !== 'WEARSY') {
+    if (!configuredCoupon) {
+      throw new ServiceUnavailableException(
+        'VIP coupon redemption is not configured.',
+      );
+    }
+    if (cleanCoupon !== configuredCoupon) {
       throw new BadRequestException('Mã Coupon không hợp lệ!');
     }
 
@@ -91,13 +103,12 @@ export class UsersService {
     };
   }
 
-  async getProfile(email?: string) {
-    if (!email || !email.trim()) {
-      throw new BadRequestException('Email người dùng là bắt buộc!');
+  async getProfile(userId: string) {
+    if (!userId) {
+      throw new BadRequestException('Không xác định được chủ tài khoản.');
     }
-    const cleanEmail = email.trim().toLowerCase();
     const user = await this.userRepository.findOne({
-      where: { email: cleanEmail },
+      where: { id: userId },
     });
     if (!user) {
       throw new BadRequestException('Không tìm thấy tài khoản người dùng!');
@@ -114,15 +125,14 @@ export class UsersService {
   }
 
   async updateProfile(
-    email: string,
+    userId: string,
     data: { full_name?: string; avatar_url?: string },
   ) {
-    if (!email || !email.trim()) {
-      throw new BadRequestException('Email người dùng là bắt buộc!');
+    if (!userId) {
+      throw new BadRequestException('Không xác định được chủ tài khoản.');
     }
-    const cleanEmail = email.trim().toLowerCase();
     const user = await this.userRepository.findOne({
-      where: { email: cleanEmail },
+      where: { id: userId },
     });
     if (!user) {
       throw new BadRequestException('Không tìm thấy tài khoản người dùng!');

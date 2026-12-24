@@ -25,6 +25,10 @@ export class RegisterDto {
   @IsNotEmpty({ message: 'Họ tên không được để trống.' })
   full_name: string;
 
+  @IsString()
+  @IsNotEmpty({ message: 'Cần xác minh email trước khi đăng ký.' })
+  emailVerificationToken: string;
+
   @IsBoolean({ message: 'Vui lòng xác nhận đồng ý xử lý dữ liệu.' })
   consentAccepted: boolean;
 
@@ -49,8 +53,16 @@ export class LoginDto {
 
 export class SsoLoginDto {
   @IsEmail({}, { message: 'Email không đúng định dạng.' })
-  @IsNotEmpty()
-  email: string;
+  @IsOptional()
+  email?: string;
+
+  @IsString()
+  @IsOptional()
+  id_token?: string;
+
+  @IsString()
+  @IsOptional()
+  access_token?: string;
 
   @IsString()
   @IsOptional()

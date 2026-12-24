@@ -41,6 +41,31 @@ FOR EACH ROW
 EXECUTE FUNCTION trigger_set_timestamp();
 
 -- ------------------------------------------------------------
+-- 1a. BẢNG OTP đăng ký và token đăng nhập đã thu hồi
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS pending_email_otps (
+    email VARCHAR(255) PRIMARY KEY,
+    code_hash CHAR(64) NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    failed_attempts INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pending_email_otps_attempts_nonnegative
+        CHECK (failed_attempts >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS idx_pending_email_otps_expires_at
+    ON pending_email_otps(expires_at);
+
+CREATE TABLE IF NOT EXISTS revoked_access_tokens (
+    token_hash CHAR(64) PRIMARY KEY,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_revoked_access_tokens_expires_at
+    ON revoked_access_tokens(expires_at);
+
+-- ------------------------------------------------------------
 -- 2. BẢNG user_profiles (Hồ sơ phong cách & Data Học Máy AI)
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS user_profiles (

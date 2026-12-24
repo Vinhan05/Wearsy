@@ -159,6 +159,9 @@ describe('ImageSanitizerService', () => {
       const result = await service.sanitize(corruptedBuffer);
       expect(result.wasSanitized).toBe(false);
       expect(result.buffer).toEqual(corruptedBuffer);
+      await expect(service.stripMetadata(corruptedBuffer)).rejects.toThrow(
+        'Tệp phải là ảnh JPEG, PNG hoặc WEBP hợp lệ',
+      );
     });
   });
 });

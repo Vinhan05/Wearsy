@@ -10,13 +10,6 @@ import '../../../core/services/email_service.dart';
 import '../../../core/storage/token_storage.dart';
 import '../models/user_model.dart';
 
-class _PendingOtp {
-  final String code;
-  final DateTime expiresAt;
-  _PendingOtp({required this.code, required this.expiresAt});
-  bool get isExpired => DateTime.now().isAfter(expiresAt);
-}
-
 class AuthService {
   final ApiClient _apiClient = ApiClient();
   final GoogleSignIn _googleSignIn = GoogleSignIn(
@@ -212,6 +205,15 @@ class AuthService {
       );
     }
 
+    final googleAuthentication = await googleUser.authentication;
+    final idToken = googleAuthentication.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw ApiException(
+        statusCode: 401,
+        message: 'Không nhận được ID token hợp lệ từ Google.',
+      );
+    }
+
     final realEmail = googleUser.email.trim().toLowerCase();
     final realName = (googleUser.displayName != null &&
             googleUser.displayName!.trim().isNotEmpty)
@@ -243,12 +245,13 @@ class AuthService {
     final finalEmail = cleanEmail;
     final finalName = localSavedName ?? realName;
 
-    UserModel? serverUser;
-    String? serverToken;
+    late final UserModel serverUser;
+    late final String serverToken;
     try {
       final res = await _apiClient.post(
         ApiConstants.googleLogin,
         body: {
+          'id_token': idToken,
           'email': finalEmail,
           'full_name': finalName,
           'avatar_url': photoUrl,
@@ -258,10 +261,17 @@ class AuthService {
           'consentVersion': 'wearsy-privacy-v1',
         },
       );
-      if (res is Map<String, dynamic> && res['user'] != null) {
-        serverUser = UserModel.fromJson(res['user'] as Map<String, dynamic>);
-        serverToken = res['token']?.toString();
+      if (res is! Map<String, dynamic> ||
+          res['user'] is! Map<String, dynamic> ||
+          res['token'] is! String ||
+          (res['token'] as String).isEmpty) {
+        throw ApiException(
+          statusCode: 500,
+          message: 'Máy chủ trả về dữ liệu đăng nhập Google không hợp lệ.',
+        );
       }
+      serverUser = UserModel.fromJson(res['user'] as Map<String, dynamic>);
+      serverToken = res['token'] as String;
     } catch (err) {
       debugPrint('[AuthService] Backend googleLogin sync error: $err');
       if (err is ApiException) rethrow;
@@ -271,14 +281,10 @@ class AuthService {
       );
     }
 
-    final baseUser =
-        serverUser ?? await _getSavedOrMockUser(finalEmail, finalName);
-    final mergedUser = await _mergeWithLocalSavedUser(baseUser);
+    final mergedUser = await _mergeWithLocalSavedUser(serverUser);
 
-    final token = serverToken ??
-        'google_sso_token_${DateTime.now().millisecondsSinceEpoch}';
     await TokenStorage.saveSession(
-      token: token,
+      token: serverToken,
       userId: mergedUser.id,
       email: finalEmail,
       fullName: mergedUser.fullName,
@@ -287,7 +293,7 @@ class AuthService {
     await Future.delayed(const Duration(milliseconds: 300));
 
     return AuthSuccessData(
-      token: token,
+      token: serverToken,
       expiresIn: 86400,
       user: mergedUser,
     );
@@ -306,29 +312,51 @@ class AuthService {
     }
     String? realEmail;
     String? realName;
+    late final String providerAccessToken;
 
     try {
       final LoginResult result = await FacebookAuth.instance.login(
         permissions: ['email', 'public_profile'],
       );
 
-      if (result.status == LoginStatus.success) {
-        final userData = await FacebookAuth.instance.getUserData();
-        realEmail = userData['email'] as String?;
-        realName = userData['name'] as String?;
+      final tokenString = result.accessToken?.tokenString;
+      if (result.status != LoginStatus.success ||
+          tokenString == null ||
+          tokenString.isEmpty) {
+        throw ApiException(
+          statusCode: 400,
+          message: 'Đăng nhập Facebook đã bị hủy hoặc không hợp lệ.',
+        );
       }
-    } catch (_) {}
+      providerAccessToken = tokenString;
+      final userData = await FacebookAuth.instance.getUserData();
+      realEmail = userData['email'] as String?;
+      realName = userData['name'] as String?;
+    } on ApiException {
+      rethrow;
+    } catch (error) {
+      throw ApiException(
+        statusCode: 401,
+        message: 'Không thể xác thực tài khoản Facebook: $error',
+      );
+    }
 
-    final finalEmail =
-        (realEmail ?? 'facebook.user@wearsy.app').trim().toLowerCase();
-    final finalName = realName ?? 'Trần Ngọc (Facebook User)';
+    if (realEmail == null || realEmail.trim().isEmpty) {
+      throw ApiException(
+        statusCode: 400,
+        message: 'Tài khoản Facebook không cung cấp email.',
+      );
+    }
+    final finalEmail = realEmail.trim().toLowerCase();
+    final finalName = realName ?? _deriveNameFromEmail(finalEmail);
 
-    UserModel? serverUser;
-    String? serverToken;
+    late final UserModel serverUser;
+    late final String serverToken;
     try {
       final res = await _apiClient.post(
         ApiConstants.facebookLogin,
         body: {
+          'access_token': providerAccessToken,
           'email': finalEmail,
           'full_name': finalName,
           'consentAccepted': consentAccepted,
@@ -336,10 +364,17 @@ class AuthService {
           'consentVersion': 'wearsy-privacy-v1',
         },
       );
-      if (res is Map<String, dynamic> && res['user'] != null) {
-        serverUser = UserModel.fromJson(res['user'] as Map<String, dynamic>);
-        serverToken = res['token']?.toString();
+      if (res is! Map<String, dynamic> ||
+          res['user'] is! Map<String, dynamic> ||
+          res['token'] is! String ||
+          (res['token'] as String).isEmpty) {
+        throw ApiException(
+          statusCode: 500,
+          message: 'Máy chủ trả về dữ liệu đăng nhập Facebook không hợp lệ.',
+        );
       }
+      serverUser = UserModel.fromJson(res['user'] as Map<String, dynamic>);
+      serverToken = res['token'] as String;
     } catch (err) {
       if (err is ApiException) rethrow;
       throw ApiException(
@@ -348,14 +383,10 @@ class AuthService {
       );
     }
 
-    final baseUser =
-        serverUser ?? await _getSavedOrMockUser(finalEmail, finalName);
-    final mergedUser = await _mergeWithLocalSavedUser(baseUser);
+    final mergedUser = await _mergeWithLocalSavedUser(serverUser);
 
-    final token = serverToken ??
-        'facebook_sso_token_${DateTime.now().millisecondsSinceEpoch}';
     await TokenStorage.saveSession(
-      token: token,
+      token: serverToken,
       userId: mergedUser.id,
       email: finalEmail,
       fullName: mergedUser.fullName,
@@ -364,7 +395,7 @@ class AuthService {
     await Future.delayed(const Duration(milliseconds: 300));
 
     return AuthSuccessData(
-      token: token,
+      token: serverToken,
       expiresIn: 86400,
       user: mergedUser,
     );
@@ -375,6 +406,7 @@ class AuthService {
     required String fullName,
     required String email,
     required String password,
+    required String emailVerificationToken,
     String? gender,
     DateTime? birthDate,
     bool consentAccepted = false,
@@ -395,6 +427,7 @@ class AuthService {
           'full_name': fullName,
           'email': cleanEmail,
           'password': password,
+          'emailVerificationToken': emailVerificationToken,
           'consentAccepted': true,
           'analyticsConsent': analyticsConsent,
           'consentVersion': 'wearsy-privacy-v1',
@@ -417,8 +450,6 @@ class AuthService {
       );
     }
   }
-
-  static final Map<String, _PendingOtp> _pendingOtps = {};
 
   /// Gửi mã OTP xác thực tới Email người dùng (ưu tiên qua Server API với SMTP lưu trên server)
   Future<EmailSendResult> sendOtpEmail(String email, {String? fullName}) async {
@@ -461,33 +492,23 @@ class AuthService {
     );
   }
 
-  /// Xác minh mã OTP nhập vào: Kiểm tra qua Server trước, fallback nội bộ
-  Future<bool> verifyOtp(String email, String otpCode) async {
+  /// Xác minh OTP tại server và nhận quyền đăng ký gắn với email đã xác minh.
+  Future<String> verifyOtp(String email, String otpCode) async {
     final cleanEmail = email.trim().toLowerCase();
-
-    // 1. Xác thực qua Server API
-    try {
-      final res = await _apiClient.post(
-        ApiConstants.verifyOtp,
-        body: {'email': cleanEmail, 'otp': otpCode.trim()},
+    final response = await _apiClient.post(
+      ApiConstants.verifyOtp,
+      body: {'email': cleanEmail, 'otp': otpCode.trim()},
+    );
+    final verificationToken = response['verificationToken']?.toString();
+    if (response['success'] != true ||
+        verificationToken == null ||
+        verificationToken.isEmpty) {
+      throw ApiException(
+        statusCode: 502,
+        message: 'Máy chủ không trả về quyền đăng ký đã xác minh.',
       );
-      if (res != null && res['success'] == true) {
-        return true;
-      }
-    } catch (_) {}
-
-    // 2. Fallback kiểm tra nội bộ
-    final pending = _pendingOtps[cleanEmail];
-    if (pending == null) return false;
-    if (pending.isExpired) {
-      _pendingOtps.remove(cleanEmail);
-      return false;
     }
-    final isValid = pending.code == otpCode.trim();
-    if (isValid) {
-      _pendingOtps.remove(cleanEmail);
-    }
-    return isValid;
+    return verificationToken;
   }
 
   Future<UserModel> _getSavedOrMockUser(
@@ -750,7 +771,6 @@ class AuthService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.clear();
-      _pendingOtps.clear();
       await TokenStorage.clearSession();
     } catch (_) {}
   }

@@ -14,13 +14,13 @@ on:
         default: false
         type: boolean
       rollback_tag:
-        description: 'Tag phiên bản cần rollback (mặc định: prod-stable)'
+        description: 'Immutable image tag cần khôi phục (ví dụ sha-abc1234 hoặc rollback-123-1)'
         required: false
-        default: 'prod-stable'
+        default: ''
         type: string
 
 concurrency:
-  group: cd-${{ github.workflow }}-${{ github.ref }}
+  group: cd-${{ github.workflow }}
   cancel-in-progress: false
 
 permissions:
@@ -33,6 +33,7 @@ jobs:
   # =========================================================================
   build-and-push:
     name: 📦 1. Build Artifacts & Container Image
+    if: github.event_name != 'workflow_dispatch' || inputs.manual_rollback != true
     runs-on: ubuntu-latest
     outputs:
       image_tag: ${{ steps.meta.outputs.image_tag }}
@@ -99,12 +100,52 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: 📱 Build Mobile Release APKs
+      - name: 📱 Build signed Mobile Release APKs
         working-directory: apps/mobile-client
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
+          for secret_name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!secret_name}" ]; then
+              echo "❌ Thiếu GitHub Secret bắt buộc: $secret_name"
+              exit 1
+            fi
+          done
+
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/wearsy-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
+          if [ ! -s "$ANDROID_KEYSTORE_FILE" ]; then
+            echo "❌ Keystore Android rỗng hoặc không giải mã được."
+            exit 1
+          fi
+
           flutter pub get
           flutter build apk --release --split-per-abi
           flutter build apk --release
+
+          ANDROID_SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [ -z "$ANDROID_SDK" ]; then
+            echo "❌ Không tìm thấy Android SDK để xác minh chữ ký APK."
+            exit 1
+          fi
+          APKSIGNER=$(find "$ANDROID_SDK/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "❌ Không tìm thấy apksigner để xác minh chữ ký APK."
+            exit 1
+          fi
+          shopt -s nullglob
+          APK_FILES=(build/app/outputs/flutter-apk/*.apk)
+          if [ "${#APK_FILES[@]}" -eq 0 ]; then
+            echo "❌ Không tìm thấy APK release để xác minh."
+            exit 1
+          fi
+          for apk in "${APK_FILES[@]}"; do
+            "$APKSIGNER" verify --verbose "$apk"
+          done
 
       - name: 💾 Lưu Artifacts APK cho Đội ngũ QA / Tester
         uses: actions/upload-artifact@v4
@@ -166,7 +207,7 @@ jobs:
 
       - name: 🩺 Health Check & Smoke Test (Staging)
         run: |
-          TARGET_URL="${{ secrets.STAGING_API_URL || 'https://staging.wearsy.app' }}/api/v1/health"
+          TARGET_URL="${{ secrets.STAGING_API_URL || 'https://staging.wearsy.app' }}/v1/health"
           echo "Bắt đầu Smoke Test tới Staging: $TARGET_URL"
 
           # Vòng lặp kiểm tra sức khỏe hệ thống (5 lần thử, mỗi lần cách 10s)
@@ -178,7 +219,7 @@ jobs:
               -e DB_SYNCHRONIZE=false \
               ${{ needs.build-and-push.outputs.image_uri }} || true
             sleep 5
-            TARGET_URL="http://localhost:3000/api/v1/health"
+            TARGET_URL="http://localhost:3000/v1/health"
           fi
 
           for i in {1..5}; do
@@ -196,7 +237,7 @@ jobs:
           # Dọn dẹp container smoke test nếu có
           docker rm -f staging-smoke-test 2>/dev/null || true
 
-          if [ "$SUCCESS" != "true" ] && [ -n "${{ secrets.STAGING_API_URL }}" ]; then
+          if [ "$SUCCESS" != "true" ]; then
             echo "❌ Staging Health Check FAILED sau 5 lần thử!"
             exit 1
           fi
@@ -210,6 +251,8 @@ jobs:
     name: 🚀 3. Deploy to Production
     needs: [build-and-push, deploy-staging]
     runs-on: ubuntu-latest
+    outputs:
+      previous_image_tag: ${{ steps.tag.outputs.previous_image_tag }}
     environment:
       name: production
       url: ${{ steps.deploy.outputs.prod_url || 'https://api.wearsy.app' }}
@@ -223,14 +266,28 @@ jobs:
           node-version: 20
 
       - name: 🐳 Tag Production Stable Image
+        id: tag
         run: |
-          echo "Tagging image as prod-latest and prod-stable..."
+          echo "Preserving the current stable image before updating production tags..."
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          STABLE_IMAGE="ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-stable"
+          PREVIOUS_TAG="rollback-${{ github.run_id }}-${{ github.run_attempt }}"
+          PREVIOUS_IMAGE="ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:${PREVIOUS_TAG}"
+          echo "previous_image_tag=" >> "$GITHUB_OUTPUT"
+          if docker pull "$STABLE_IMAGE"; then
+            docker tag "$STABLE_IMAGE" "$PREVIOUS_IMAGE"
+            docker push "$PREVIOUS_IMAGE"
+            echo "previous_image_tag=${PREVIOUS_TAG}" >> "$GITHUB_OUTPUT"
+            echo "Previous production image preserved as $PREVIOUS_IMAGE."
+          else
+            echo "No prior stable image found; this appears to be the first production deployment."
+          fi
+
           docker pull ${{ needs.build-and-push.outputs.image_uri }}
-          docker tag ${{ needs.build-and-push.outputs.image_uri }} ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-stable
-          docker tag ${{ needs.build-and-push.outputs.image_uri }} ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-latest
-          docker push ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-stable
-          docker push ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-latest
+          docker tag ${{ needs.build-and-push.outputs.image_uri }} "$STABLE_IMAGE"
+          docker tag ${{ needs.build-and-push.outputs.image_uri }} "ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-latest"
+          docker push "$STABLE_IMAGE"
+          docker push "ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-latest"
 
       - name: 🛡️ Safe Database Migration (Production)
         env:
@@ -266,7 +323,7 @@ jobs:
 
       - name: 🩺 Post-deployment Health Check
         run: |
-          TARGET_URL="${{ secrets.PRODUCTION_API_URL || 'https://api.wearsy.app' }}/api/v1/health"
+          TARGET_URL="${{ secrets.PRODUCTION_API_URL || 'https://api.wearsy.app' }}/v1/health"
           echo "Bắt đầu Post-deployment Health Check: $TARGET_URL"
 
           SUCCESS=false
@@ -277,7 +334,7 @@ jobs:
               -e DB_SYNCHRONIZE=false \
               ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-stable || true
             sleep 5
-            TARGET_URL="http://localhost:3000/api/v1/health"
+            TARGET_URL="http://localhost:3000/v1/health"
           fi
 
           for i in {1..5}; do
@@ -294,7 +351,7 @@ jobs:
 
           docker rm -f prod-smoke-test 2>/dev/null || true
 
-          if [ "$SUCCESS" != "true" ] && [ -n "${{ secrets.PRODUCTION_API_URL }}" ]; then
+          if [ "$SUCCESS" != "true" ]; then
             echo "❌ Production Health Check FAILED! Kích hoạt Rollback..."
             exit 1
           fi
@@ -317,25 +374,173 @@ jobs:
           echo "Bắt đầu thực thi Rollback Strategy..."
           echo "=========================================================="
 
-          # 1. Khôi phục Container Image về bản stable trước đó
-          echo "Khôi phục container deployment về tag: prod-stable"
+          # 1. Restore the image captured before this deployment replaced prod-stable.
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          STABLE_IMAGE="ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-stable"
+          LATEST_IMAGE="ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-latest"
+          PREVIOUS_TAG="${{ needs.deploy-production.outputs.previous_image_tag }}"
+          if [ -z "$PREVIOUS_TAG" ]; then
+            echo "❌ Không có image trước đó được sao lưu cho lần triển khai này."
+            exit 1
+          fi
+          PREVIOUS_IMAGE="ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:${PREVIOUS_TAG}"
+          if ! docker pull "$PREVIOUS_IMAGE"; then
+            echo "❌ Không tìm thấy image production trước đó để rollback."
+            exit 1
+          fi
+          docker tag "$PREVIOUS_IMAGE" "$STABLE_IMAGE"
+          docker tag "$PREVIOUS_IMAGE" "$LATEST_IMAGE"
+          docker push "$STABLE_IMAGE"
+          docker push "$LATEST_IMAGE"
+          echo "Đã khôi phục image $STABLE_IMAGE từ $PREVIOUS_IMAGE."
 
           # 2. Gọi Rollback Webhook nếu được cấu hình
+          DEPLOY_TRIGGERED=false
           if [ -n "${{ secrets.ROLLBACK_WEBHOOK_URL }}" ]; then
-            curl -X POST -s "${{ secrets.ROLLBACK_WEBHOOK_URL }}"
+            ROLLBACK_STATUS=$(curl --connect-timeout 10 --max-time 60 -sS -o /dev/null -w "%{http_code}" -X POST "${{ secrets.ROLLBACK_WEBHOOK_URL }}" || true)
+            if [ "$ROLLBACK_STATUS" = "000" ] || [ "$ROLLBACK_STATUS" -ge 400 ]; then
+              echo "❌ Rollback webhook thất bại với mã HTTP $ROLLBACK_STATUS."
+              exit 1
+            fi
             echo "✅ Đã gọi Rollback Webhook khôi phục máy chủ về trạng thái an toàn."
+            DEPLOY_TRIGGERED=true
           elif [ -n "${{ secrets.PRODUCTION_DEPLOY_WEBHOOK_URL }}" ]; then
-            curl -X POST -s "${{ secrets.PRODUCTION_DEPLOY_WEBHOOK_URL }}?rollback=true"
+            ROLLBACK_STATUS=$(curl --connect-timeout 10 --max-time 60 -sS -o /dev/null -w "%{http_code}" -X POST "${{ secrets.PRODUCTION_DEPLOY_WEBHOOK_URL }}?rollback=true" || true)
+            if [ "$ROLLBACK_STATUS" = "000" ] || [ "$ROLLBACK_STATUS" -ge 400 ]; then
+              echo "❌ Production rollback signal thất bại với mã HTTP $ROLLBACK_STATUS."
+              exit 1
+            fi
             echo "ℹ️ Đã gửi tín hiệu rollback tới Production Webhook."
+            DEPLOY_TRIGGERED=true
           else
-            echo "ℹ️ Chưa cấu hình ROLLBACK_WEBHOOK_URL. Quản trị viên cần rollback thủ công về image prod-stable trên server."
+            echo "⚠️ Đã khôi phục tag prod-stable nhưng chưa cấu hình webhook; quản trị viên cần khởi động lại production bằng image này."
+          fi
+
+          if [ "$DEPLOY_TRIGGERED" = "true" ]; then
+            TARGET_URL="${{ secrets.PRODUCTION_API_URL || 'https://api.wearsy.app' }}/v1/health"
+            SUCCESS=false
+            for i in {1..6}; do
+              HTTP_STATUS=$(curl --connect-timeout 10 --max-time 20 -sS -o /dev/null -w "%{http_code}" "$TARGET_URL" || true)
+              if [ "$HTTP_STATUS" = "200" ]; then
+                SUCCESS=true
+                break
+              fi
+              sleep 10
+            done
+            if [ "$SUCCESS" != "true" ]; then
+              echo "❌ Health check sau rollback không đạt: $TARGET_URL"
+              exit 1
+            fi
           fi
 
           echo "### 🚨 Production Deployment Incident & Rollback Report" >> $GITHUB_STEP_SUMMARY
           echo "- **Trạng thái**: Production Deployment hoặc Post-deployment Health Check thất bại." >> $GITHUB_STEP_SUMMARY
-          echo "- **Hành động**: Đã kích hoạt cơ chế Rollback về phiên bản an toàn trước đó." >> $GITHUB_STEP_SUMMARY
-          echo "- **Phiên bản an toàn**: \`ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-stable\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Hành động**: Đã khôi phục tag image; health check rollback $(if [ "$DEPLOY_TRIGGERED" = "true" ]; then echo 'đạt'; else echo 'cần khởi động thủ công'; fi)." >> $GITHUB_STEP_SUMMARY
+          echo "- **Phiên bản đã khôi phục**: \`ghcr.io/${{ needs.build-and-push.outputs.repo_lower }}/backend:prod-stable\`" >> $GITHUB_STEP_SUMMARY
           echo "- **Commit gây lỗi**: \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+
+  manual-rollback:
+    name: 🔁 Manual Production Rollback
+    if: github.event_name == 'workflow_dispatch' && inputs.manual_rollback == true
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    steps:
+      - name: Validate rollback request
+        env:
+          ROLLBACK_TAG: ${{ inputs.rollback_tag }}
+          ROLLBACK_WEBHOOK_URL: ${{ secrets.ROLLBACK_WEBHOOK_URL }}
+          PRODUCTION_DEPLOY_WEBHOOK_URL: ${{ secrets.PRODUCTION_DEPLOY_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$ROLLBACK_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$ ]]; then
+            echo "❌ Cần cung cấp rollback_tag hợp lệ, ưu tiên tag bất biến sha-* hoặc rollback-*."
+            exit 1
+          fi
+          if [ -z "$ROLLBACK_WEBHOOK_URL" ] && [ -z "$PRODUCTION_DEPLOY_WEBHOOK_URL" ]; then
+            echo "❌ Cần cấu hình ROLLBACK_WEBHOOK_URL hoặc PRODUCTION_DEPLOY_WEBHOOK_URL."
+            exit 1
+          fi
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Restore requested production image
+        env:
+          ROLLBACK_TAG: ${{ inputs.rollback_tag }}
+          ROLLBACK_WEBHOOK_URL: ${{ secrets.ROLLBACK_WEBHOOK_URL }}
+          PRODUCTION_DEPLOY_WEBHOOK_URL: ${{ secrets.PRODUCTION_DEPLOY_WEBHOOK_URL }}
+          PRODUCTION_API_URL: ${{ secrets.PRODUCTION_API_URL }}
+        run: |
+          set -euo pipefail
+          REPO_LOWER=$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          REGISTRY_IMAGE="ghcr.io/${REPO_LOWER}/backend"
+          STABLE_IMAGE="${REGISTRY_IMAGE}:prod-stable"
+          LATEST_IMAGE="${REGISTRY_IMAGE}:prod-latest"
+          TARGET_IMAGE="${REGISTRY_IMAGE}:${ROLLBACK_TAG}"
+          BACKUP_TAG="pre-manual-rollback-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          BACKUP_IMAGE="${REGISTRY_IMAGE}:${BACKUP_TAG}"
+
+          docker pull "$TARGET_IMAGE"
+          docker pull "$STABLE_IMAGE"
+          docker tag "$STABLE_IMAGE" "$BACKUP_IMAGE"
+          docker push "$BACKUP_IMAGE"
+          docker tag "$TARGET_IMAGE" "$STABLE_IMAGE"
+          docker tag "$TARGET_IMAGE" "$LATEST_IMAGE"
+          docker push "$STABLE_IMAGE"
+          docker push "$LATEST_IMAGE"
+
+          trigger_deploy() {
+            local status
+            if [ -n "$PRODUCTION_DEPLOY_WEBHOOK_URL" ]; then
+              status=$(curl --connect-timeout 10 --max-time 60 -sS -o /dev/null -w "%{http_code}" -X POST "$PRODUCTION_DEPLOY_WEBHOOK_URL" || true)
+            else
+              status=$(curl --connect-timeout 10 --max-time 60 -sS -o /dev/null -w "%{http_code}" -X POST "$ROLLBACK_WEBHOOK_URL" || true)
+            fi
+            [ "$status" != "000" ] && [ "$status" -lt 400 ]
+          }
+
+          restore_backup() {
+            docker pull "$BACKUP_IMAGE"
+            docker tag "$BACKUP_IMAGE" "$STABLE_IMAGE"
+            docker tag "$BACKUP_IMAGE" "$LATEST_IMAGE"
+            docker push "$STABLE_IMAGE"
+            docker push "$LATEST_IMAGE"
+            trigger_deploy
+          }
+
+          if ! trigger_deploy; then
+            echo "❌ Deploy webhook thất bại; khôi phục image production trước đó."
+            restore_backup || echo "❌ Không thể xác nhận deploy lại image backup."
+            exit 1
+          fi
+
+          API_BASE="${PRODUCTION_API_URL:-https://api.wearsy.app}"
+          HEALTH_URL="${API_BASE%/}/v1/health"
+          HEALTHY=false
+          for attempt in {1..6}; do
+            STATUS=$(curl --connect-timeout 10 --max-time 20 -sS -o /dev/null -w "%{http_code}" "$HEALTH_URL" || true)
+            if [ "$STATUS" = "200" ]; then
+              HEALTHY=true
+              break
+            fi
+            sleep 10
+          done
+
+          if [ "$HEALTHY" != "true" ]; then
+            echo "❌ Health check không đạt; khôi phục image trước rollback."
+            restore_backup || echo "❌ Không thể xác nhận deploy lại image backup."
+            exit 1
+          fi
+
+          echo "### Manual Production Rollback" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Restored image tag: \`$ROLLBACK_TAG\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Backup of prior image: \`$BACKUP_TAG\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Health check: passed at \`$HEALTH_URL\`" >> "$GITHUB_STEP_SUMMARY"
 
   # =========================================================================
   # 5. PUBLISH OFFICIAL RELEASE ARTIFACTS
@@ -343,7 +548,7 @@ jobs:
   publish-release:
     name: 🏷️ 5. Publish Official Release
     needs: [build-and-push, deploy-production]
-    if: success() && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
+    if: success() && inputs.manual_rollback != true && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
       - name: 📥 Tải Artifacts Mobile Release

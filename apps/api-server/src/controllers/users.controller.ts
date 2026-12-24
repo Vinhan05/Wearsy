@@ -3,25 +3,28 @@ import {
   Post,
   Get,
   Put,
-  Query,
   Body,
   HttpCode,
   HttpStatus,
   Delete,
-  Headers,
-  UnauthorizedException,
+  UseGuards,
+  Req,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { UsersService } from '../services/users.service';
-import { JwtService } from '@nestjs/jwt';
+import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @ApiTags('Users & Premium')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
 @Controller('users')
 export class UsersController {
-  constructor(
-    private readonly usersService: UsersService,
-    private readonly jwtService: JwtService,
-  ) {}
+  constructor(private readonly usersService: UsersService) {}
 
   @Post('upgrade-vip')
   @HttpCode(HttpStatus.OK)
@@ -33,23 +36,23 @@ export class UsersController {
     status: 200,
     description: 'Nâng cấp WEARSY PREMIUM thành công',
   })
-  async upgradeVip(@Body() body: any) {
+  async upgradeVip(@Body() body: any, @Req() request: AuthenticatedRequest) {
     const coupon = body?.coupon || 'WEARSY';
-    return this.usersService.upgradeVip(coupon, body?.email);
+    return this.usersService.upgradeVip(coupon, request.user.email);
   }
 
   @Get('profile')
   @ApiOperation({ summary: 'Lấy thông tin tài khoản từ PostgreSQL Database' })
-  async getProfile(@Query('email') email?: string) {
-    return this.usersService.getProfile(email);
+  async getProfile(@Req() request: AuthenticatedRequest) {
+    return this.usersService.getProfile(request.user.sub);
   }
 
   @Put('profile')
   @ApiOperation({
     summary: 'Cập nhật thông tin tài khoản trên PostgreSQL Database',
   })
-  async updateProfile(@Body() body: any) {
-    return this.usersService.updateProfile(body?.email, body);
+  async updateProfile(@Body() body: any, @Req() request: AuthenticatedRequest) {
+    return this.usersService.updateProfile(request.user.sub, body);
   }
 
   @Delete('profile')
@@ -57,53 +60,19 @@ export class UsersController {
   @ApiOperation({
     summary: 'Xóa vĩnh viễn tài khoản và dữ liệu liên quan của chủ sở hữu',
   })
-  async deleteProfile(@Headers('authorization') authHeader: string) {
-    const token = authHeader?.replace(/^Bearer\s+/i, '').trim();
-    if (!token) {
-      throw new UnauthorizedException('Yêu cầu đăng nhập để xóa tài khoản.');
-    }
-
-    let payload: any;
-    try {
-      payload = await this.jwtService.verifyAsync(token);
-    } catch {
-      throw new UnauthorizedException('Phiên đăng nhập không hợp lệ.');
-    }
-
-    const userId = payload?.sub ?? payload?.id;
-    if (!userId) {
-      throw new UnauthorizedException('Không xác định được chủ tài khoản.');
-    }
-
-    return this.usersService.deleteAccount(userId);
+  async deleteProfile(@Req() request: AuthenticatedRequest) {
+    return this.usersService.deleteAccount(request.user.sub);
   }
 
   @Put('consent')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Cập nhật consent chủ thể dữ liệu' })
   async updateConsent(
-    @Headers('authorization') authHeader: string,
     @Body() body: { analyticsConsent?: boolean; consentVersion?: string },
+    @Req() request: AuthenticatedRequest,
   ) {
-    const token = authHeader?.replace(/^Bearer\s+/i, '').trim();
-    if (!token) {
-      throw new UnauthorizedException('Yêu cầu đăng nhập.');
-    }
-
-    let payload: any;
-    try {
-      payload = await this.jwtService.verifyAsync(token);
-    } catch {
-      throw new UnauthorizedException('Phiên đăng nhập không hợp lệ.');
-    }
-
-    const userId = payload?.sub ?? payload?.id;
-    if (!userId) {
-      throw new UnauthorizedException('Không xác định được chủ tài khoản.');
-    }
-
     return this.usersService.updateConsent(
-      userId,
+      request.user.sub,
       body?.analyticsConsent,
       body?.consentVersion,
     );
@@ -111,8 +80,8 @@ export class UsersController {
 
   @Get('style-profile')
   @ApiOperation({ summary: 'Lấy hồ sơ phong cách thời trang của người dùng' })
-  async getStyleProfile(@Query('email') email?: string) {
-    const profile = await this.usersService.getProfile(email);
+  async getStyleProfile(@Req() request: AuthenticatedRequest) {
+    const profile = await this.usersService.getProfile(request.user.sub);
     return {
       success: true,
       data: {

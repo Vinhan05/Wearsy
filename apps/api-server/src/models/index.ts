@@ -5,3 +5,5 @@ export * from './wardrobe-item.entity';
 export * from './outfit.entity';
 export * from './outfit-item.entity';
 export * from './shopping-check-log.entity';
+export * from './pending-email-otp.entity';
+export * from './revoked-access-token.entity';

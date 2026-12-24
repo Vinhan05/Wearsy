@@ -104,12 +104,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
               final authProvider =
                   Provider.of<AuthProvider>(context, listen: false);
-              final isOtpValid = await authProvider.verifyOtp(email, otpCode);
+              final emailVerificationToken =
+                  await authProvider.verifyOtp(email, otpCode);
 
-              if (!isOtpValid) {
+              if (emailVerificationToken == null) {
                 setModalState(() {
                   isVerifying = false;
-                  otpError =
+                  otpError = authProvider.errorMessage ??
                       'Mã OTP không chính xác hoặc đã hết hạn. Vui lòng kiểm tra lại email.';
                 });
                 return;
@@ -119,6 +120,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 _nameController.text.trim(),
                 email,
                 _passwordController.text,
+                emailVerificationToken: emailVerificationToken,
                 gender: _selectedGender,
                 birthDate: _selectedBirthDate,
                 consentAccepted: _consentAccepted,

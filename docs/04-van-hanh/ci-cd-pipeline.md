@@ -125,10 +125,11 @@ Post-deployment Health Check (Production)
    - Sử dụng endpoint `/api/v1/health` để kiểm tra độ sẵn sàng của ứng dụng sau triển khai.
    - Cơ chế Polling Retry: 5 lần thử với khoảng cách 10 giây/lần.
 4. **Chiến lược Rollback tự động (Rollback Strategy)**:
-   - Job `production-rollback` tự động kích hoạt khi `deploy-production` hoặc post-deployment health check gặp sự cố (`if: failure()`).
-   - Tự động gọi webhook hoặc chỉ định khôi phục về tag `prod-stable` trước đó, bảo đảm thời gian gián đoạn dịch vụ (downtime) ở mức tối thiểu.
+   - Trước khi triển khai, image `prod-stable` hiện tại được lưu bằng tag bất biến `rollback-<run_id>-<attempt>`.
+   - Job `production-rollback` khôi phục cả `prod-stable` và `prod-latest`, gọi webhook triển khai lại nếu có cấu hình, rồi kiểm tra health check.
+   - Có thể kích hoạt rollback thủ công từ workflow `WEARSY CD System` bằng `manual_rollback=true` và tag image bất biến cần khôi phục (`sha-*` hoặc `rollback-*`). Job lưu image hiện tại để phục hồi nếu webhook thất bại.
 5. **Chiến lược Database Migration an toàn (Safe Migration Strategy)**:
-   - Script runner: [`database/migrate.js`](file:///d:/FPTDocuments/FA26/EXE101/Project%20WEARSY/database/migrate.js).
+   - Script runner: [`infrastructure/scripts/migrate.js`](../../infrastructure/scripts/migrate.js).
    - Sử dụng cơ chế Transaction (`BEGIN ... COMMIT`) an toàn: nếu có lỗi bất ngờ, tự động kích hoạt `ROLLBACK` để bảo toàn dữ liệu.
    - Hỗ trợ chế độ `--dry-run` để kiểm tra schema trong CI trước khi áp dụng vào cơ sở dữ liệu thật.
 6. **Bảo mật Secrets**:
@@ -242,13 +243,23 @@ Tạo 2 môi trường:
 | `STAGING_DB_USERNAME` | Tên đăng nhập DB Staging | Staging |
 | `STAGING_DB_PASSWORD` | Mật khẩu DB Staging | Staging |
 | `STAGING_DB_DATABASE` | Tên Database Staging | Staging |
-| `PRODUCTION_DEPLOY_WEBHOOK_URL`| Webhook URL triển khai chính thức lên Production | Production |
-| `PRODUCTION_API_URL` | Domain API Production để chạy Post-deployment Health Check | Production |
+| `PRODUCTION_DEPLOY_WEBHOOK_URL`| Webhook URL triển khai Production; cần ở Repository secrets để rollback tự động dùng được | Repository |
+| `PRODUCTION_API_URL` | Domain API Production cho Post-deployment và rollback health check | Repository |
+| `ANDROID_KEYSTORE_BASE64` | Keystore Android release đã mã hóa Base64, dùng để ký APK | Repository |
+| `ANDROID_KEYSTORE_PASSWORD` | Mật khẩu keystore Android release | Repository |
+| `ANDROID_KEY_ALIAS` | Alias của khóa ký Android release | Repository |
+| `ANDROID_KEY_PASSWORD` | Mật khẩu khóa ký Android release | Repository |
 | `PROD_DB_HOST` | Địa chỉ PostgreSQL Production | Production |
 | `PROD_DB_USERNAME` | Tên đăng nhập DB Production | Production |
 | `PROD_DB_PASSWORD` | Mật khẩu DB Production | Production |
 | `PROD_DB_DATABASE` | Tên Database Production | Production |
-| `ROLLBACK_WEBHOOK_URL` | Webhook kích hoạt Rollback khẩn cấp khi Production gặp sự cố | Production |
+| `ROLLBACK_WEBHOOK_URL` | Webhook kích hoạt rollback khẩn cấp; cần ở Repository secrets để rollback tự động dùng được | Repository |
 
 > [!NOTE]
-> Hệ thống CD Workflow đã được trang bị cơ chế **Mock & Dry-Run Fallback**: nếu các Webhook hoặc Database Secrets chưa được cấu hình, pipeline sẽ tự động thực thi chế độ kiểm thử xác thực cấu trúc (container dry-run) mà không gây dừng đột ngột, giúp đội ngũ có thể kiểm tra trọn vẹn luồng pipeline ngay lập tức.
+> Migration hỗ trợ `--dry-run`; webhook triển khai có thể không cấu hình, nhưng health check vẫn phải đạt. Các Android signing secrets là bắt buộc cho job build CD.
+
+### 7.3. Ký APK Android release
+- Tạo đủ 4 Android signing secrets ở **Repository secrets** (không chỉ Environment secrets), vì job build không gắn với GitHub Environment.
+- Tạo Base64 một dòng từ keystore `.jks` trên Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\secure\wearsy-release.jks")) | Set-Clipboard`, sau đó dán trực tiếp vào `ANDROID_KEYSTORE_BASE64`.
+- Giữ keystore và mật khẩu ở nơi an toàn; không commit keystore hoặc Base64 vào repository. Dùng cùng một khóa ký cho các bản phát hành tiếp theo để người dùng có thể cập nhật ứng dụng.
+- Workflow từ chối build release nếu thiếu signing credentials và xác minh chữ ký của từng APK trước khi upload artifact. Build debug cục bộ không cần các secrets này.

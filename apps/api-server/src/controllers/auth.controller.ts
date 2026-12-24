@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Headers,
   Request,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -15,6 +16,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from '../services/auth.service';
+import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
 import {
   RegisterDto,
   LoginDto,
@@ -65,7 +67,7 @@ export class AuthController {
     summary: 'Đăng nhập Google SSO — lưu và đồng bộ vào PostgreSQL Database',
   })
   async googleLogin(@Body() body: SsoLoginDto) {
-    return this.authService.ssoLogin(body);
+    return this.authService.ssoLogin(body, 'google');
   }
 
   /** Đăng nhập Facebook SSO — tự động lưu trữ tài khoản vào Database Server */
@@ -75,34 +77,36 @@ export class AuthController {
     summary: 'Đăng nhập Facebook SSO — lưu và đồng bộ vào PostgreSQL Database',
   })
   async facebookLogin(@Body() body: SsoLoginDto) {
-    return this.authService.ssoLogin(body);
+    return this.authService.ssoLogin(body, 'facebook');
   }
 
   /** Đăng xuất — thu hồi token (blacklist) */
   @Post('logout')
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Đăng xuất — token bị thu hồi ngay lập tức' })
   async logout(@Headers('authorization') authHeader: string) {
-    const token = authHeader?.replace('Bearer ', '').trim();
+    const token = authHeader?.match(/^Bearer\s+(\S+)$/i)?.[1];
     if (token) {
-      this.authService.revokeToken(token);
+      await this.authService.revokeToken(token);
     }
     return { success: true, message: 'Đăng xuất thành công.' };
   }
 
   /** Đổi mật khẩu — vô hiệu hóa tất cả session cũ */
   @Post('change-password')
+  @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Đổi mật khẩu — thu hồi token hiện tại' })
   async changePassword(
     @Body() body: ChangePasswordDto,
     @Headers('authorization') authHeader: string,
-    @Request() req: any,
+    @Request() req: AuthenticatedRequest,
   ) {
-    const token = authHeader?.replace('Bearer ', '').trim() ?? '';
-    const userId: string = req.user?.sub ?? req.user?.id ?? '';
+    const token = authHeader?.match(/^Bearer\s+(\S+)$/i)?.[1] ?? '';
+    const userId = req.user.sub;
     await this.authService.changePassword(
       userId,
       body.old_password,
@@ -138,7 +142,11 @@ export class AuthController {
   @ApiOperation({
     summary: 'Xác thực mã OTP 6 số — tối đa 5 lần nhập sai',
   })
-  @ApiResponse({ status: 200, description: 'Xác thực thành công' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Xác thực thành công; trả về token đăng ký gắn với email, hết hạn sau 10 phút.',
+  })
   @ApiResponse({ status: 400, description: 'Mã OTP không hợp lệ hoặc hết hạn' })
   async verifyOtp(@Body() body: VerifyOtpDto) {
     return this.authService.verifyOtp(body.email, body.otp);

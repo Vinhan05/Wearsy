@@ -7,10 +7,18 @@ import {
   HttpCode,
   HttpStatus,
   Req,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiQuery,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { ShoppingService } from '../services/shopping.service';
 import { ShoppingCompatibilityCheckDto } from '../dto/shopping-check.dto';
+import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @ApiTags('Smart Shopping Check')
 @Controller('shopping')
@@ -19,6 +27,8 @@ export class ShoppingController {
 
   @Post('compatibility-check')
   @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({
     summary: 'Đánh giá độ tương thích của món đồ dự định mua với tủ đồ hiện có',
     description:
@@ -30,9 +40,9 @@ export class ShoppingController {
   })
   async checkCompatibility(
     @Body() dto: ShoppingCompatibilityCheckDto,
-    @Req() req: any,
+    @Req() request: AuthenticatedRequest,
   ) {
-    const userId = req.user?.id || '00000000-0000-0000-0000-000000000001';
+    const userId = request.user.sub;
     const result = await this.shoppingService.checkCompatibility(dto, userId);
 
     return {
@@ -69,12 +79,17 @@ export class ShoppingController {
   }
 
   @Get('history')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({
     summary: 'Lấy lịch sử các lần kiểm tra mua sắm thông minh',
   })
   @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
-  async getHistory(@Query('limit') limit?: number, @Req() req?: any) {
-    const userId = req?.user?.id || '00000000-0000-0000-0000-000000000001';
+  async getHistory(
+    @Query('limit') limit: number | undefined,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    const userId = request.user.sub;
     const logs = await this.shoppingService.getHistory(
       userId,
       limit ? Number(limit) : 20,

@@ -6,11 +6,18 @@ import {
   Delete,
   Body,
   Param,
-  Headers,
   HttpCode,
   HttpStatus,
+  UseGuards,
+  Req,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
 import {
   AiOutfitService,
   WardrobeItemDto,
@@ -28,6 +35,8 @@ export class RecommendOutfitDto {
 }
 
 @ApiTags('Outfits & AI Stylist')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
 @Controller('outfits')
 export class OutfitsController {
   constructor(
@@ -47,10 +56,9 @@ export class OutfitsController {
   })
   async recommendOutfit(
     @Body() dto: RecommendOutfitRequestDto,
-    @Headers('x-user-id') headerUserId?: string,
+    @Req() request: AuthenticatedRequest,
   ) {
-    const userId = headerUserId || (dto as any).user_id || '';
-    return this.outfitsService.recommendAndCreateOutfit(userId, dto);
+    return this.outfitsService.recommendAndCreateOutfit(request.user.sub, dto);
   }
 
   @Post('stylist-chat')
@@ -73,9 +81,9 @@ export class OutfitsController {
       force_finalize?: boolean;
       user_id?: string;
     },
-    @Headers('x-user-id') headerUserId?: string,
+    @Req() request: AuthenticatedRequest,
   ) {
-    const userId = headerUserId || dto.user_id;
+    const userId = request.user.sub;
     let enrichedProfile = dto.user_profile;
     let resolvedUserName = dto.user_name || 'Bạn';
 
@@ -101,39 +109,35 @@ export class OutfitsController {
 
   @Get()
   @ApiOperation({ summary: 'Lấy toàn bộ danh sách outfit của người dùng' })
-  async getOutfits(@Headers('x-user-id') headerUserId?: string) {
-    const userId = headerUserId || '';
-    return this.outfitsService.getOutfitsByUser(userId);
+  async getOutfits(@Req() request: AuthenticatedRequest) {
+    return this.outfitsService.getOutfitsByUser(request.user.sub);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Xem chi tiết outfit' })
   async getOutfitDetail(
     @Param('id') id: string,
-    @Headers('x-user-id') headerUserId?: string,
+    @Req() request: AuthenticatedRequest,
   ) {
-    const userId = headerUserId || '';
-    return this.outfitsService.getOutfitById(id, userId);
+    return this.outfitsService.getOutfitById(id, request.user.sub);
   }
 
   @Patch(':id/favorite')
   @ApiOperation({ summary: 'Đổi trạng thái yêu thích outfit' })
   async toggleFavorite(
     @Param('id') id: string,
-    @Headers('x-user-id') headerUserId?: string,
+    @Req() request: AuthenticatedRequest,
   ) {
-    const userId = headerUserId || '';
-    return this.outfitsService.toggleFavorite(id, userId);
+    return this.outfitsService.toggleFavorite(id, request.user.sub);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Xóa outfit khỏi tủ đồ' })
   async deleteOutfit(
     @Param('id') id: string,
-    @Headers('x-user-id') headerUserId?: string,
+    @Req() request: AuthenticatedRequest,
   ) {
-    const userId = headerUserId || '';
-    return this.outfitsService.deleteOutfit(id, userId);
+    return this.outfitsService.deleteOutfit(id, request.user.sub);
   }
 
   @Post('recommend')
@@ -144,14 +148,15 @@ export class OutfitsController {
   @ApiResponse({ status: 200, description: 'Gợi ý outfit thành công' })
   async recommendOutfits(
     @Body() body: RecommendOutfitDto,
-    @Headers('x-user-id') headerUserId?: string,
+    @Req() request: AuthenticatedRequest,
   ) {
     let bodySummary = body.bodySummary;
     let userName = 'Bạn';
 
-    if (headerUserId) {
-      const dbProfile =
-        await this.outfitsService.getUserFullProfile(headerUserId);
+    if (request.user.sub) {
+      const dbProfile = await this.outfitsService.getUserFullProfile(
+        request.user.sub,
+      );
       if (dbProfile) {
         userName = dbProfile.user_name;
         bodySummary = {
@@ -186,8 +191,8 @@ export class OutfitsController {
   @ApiResponse({ status: 200, description: 'Gợi ý outfit thành công' })
   async recommendByContext(
     @Body() body: RecommendOutfitDto,
-    @Headers('x-user-id') headerUserId?: string,
+    @Req() request: AuthenticatedRequest,
   ) {
-    return this.recommendOutfits(body, headerUserId);
+    return this.recommendOutfits(body, request);
   }
 }

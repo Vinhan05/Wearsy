@@ -2,21 +2,17 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { WardrobeItemEntity } from '../models/wardrobe-item.entity';
-import { UserEntity } from '../models/user.entity';
 
 @Injectable()
 export class WardrobeService {
   constructor(
     @InjectRepository(WardrobeItemEntity)
     private readonly itemRepo: Repository<WardrobeItemEntity>,
-    @InjectRepository(UserEntity)
-    private readonly userRepo: Repository<UserEntity>,
   ) {}
 
-  async getItems(email?: string, userId?: string) {
-    const targetUserId = await this.getOrCreateUserId(email, userId);
+  async getItems(userId: string) {
     const items = await this.itemRepo.find({
-      where: { user_id: targetUserId, status: 'ACTIVE' },
+      where: { user_id: userId, status: 'ACTIVE' },
       order: { created_at: 'DESC' },
     });
 
@@ -34,15 +30,11 @@ export class WardrobeService {
     }));
   }
 
-  async createItem(body: any) {
-    const targetUserId = await this.getOrCreateUserId(
-      body.email || body.user_email,
-      body.user_id,
-    );
+  async createItem(body: any, userId: string) {
     const catId = this.mapCategoryCodeToId(body.category);
 
     const newItem = this.itemRepo.create({
-      user_id: targetUserId,
+      user_id: userId,
       category_id: catId,
       name: (body.name || 'Món đồ thời trang').trim(),
       image_url: body.image_url || '',
@@ -73,8 +65,10 @@ export class WardrobeService {
     };
   }
 
-  async updateItem(id: string, body: any) {
-    const item = await this.itemRepo.findOne({ where: { id } });
+  async updateItem(id: string, body: any, userId: string) {
+    const item = await this.itemRepo.findOne({
+      where: { id, user_id: userId },
+    });
     if (!item) {
       throw new BadRequestException('Không tìm thấy món đồ cần cập nhật');
     }
@@ -105,8 +99,10 @@ export class WardrobeService {
     };
   }
 
-  async deleteItem(id: string) {
-    const item = await this.itemRepo.findOne({ where: { id } });
+  async deleteItem(id: string, userId: string) {
+    const item = await this.itemRepo.findOne({
+      where: { id, user_id: userId },
+    });
     if (item) {
       item.status = 'DELETED';
       await this.itemRepo.save(item);
@@ -114,10 +110,9 @@ export class WardrobeService {
     return { success: true, message: 'Đã xóa món đồ thành công' };
   }
 
-  async clearAllItems(email?: string, userId?: string) {
-    const targetUserId = await this.getOrCreateUserId(email, userId);
+  async clearAllItems(userId: string) {
     await this.itemRepo.update(
-      { user_id: targetUserId, status: 'ACTIVE' },
+      { user_id: userId, status: 'ACTIVE' },
       { status: 'DELETED' },
     );
     return {
@@ -125,22 +120,6 @@ export class WardrobeService {
       message:
         'Đã reset toàn bộ tủ đồ về trạng thái trắng trên Server Database',
     };
-  }
-
-  private async getOrCreateUserId(
-    email?: string,
-    userId?: string,
-  ): Promise<string> {
-    if (userId && userId.length > 10) return userId;
-    if (!email || !email.trim()) {
-      throw new BadRequestException('Email hoặc User ID là bắt buộc!');
-    }
-    const cleanEmail = email.trim().toLowerCase();
-    const user = await this.userRepo.findOne({ where: { email: cleanEmail } });
-    if (!user) {
-      throw new BadRequestException('Không tìm thấy người dùng với email này!');
-    }
-    return user.id;
   }
 
   mapCategoryCodeToId(code?: string): number {

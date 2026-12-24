@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 // Models (Data Access Layer)
 import {
@@ -12,6 +13,8 @@ import {
   OutfitEntity,
   OutfitItemEntity,
   ShoppingCheckLogEntity,
+  PendingEmailOtpEntity,
+  RevokedAccessTokenEntity,
 } from '../models';
 
 // Controllers (Presentation Layer)
@@ -54,17 +57,22 @@ import {
       OutfitEntity,
       OutfitItemEntity,
       ShoppingCheckLogEntity,
+      PendingEmailOtpEntity,
+      RevokedAccessTokenEntity,
     ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        secret:
-          config.get<string>('JWT_SECRET') ||
-          process.env.JWT_SECRET ||
-          'wearsy_fallback_secret_2024_super_secure',
-        signOptions: { expiresIn: '24h' },
-      }),
+      useFactory: (config: ConfigService) => {
+        const secret = config.get<string>('JWT_SECRET');
+        if (!secret || secret.length < 32) {
+          throw new Error('JWT_SECRET must contain at least 32 characters.');
+        }
+        return {
+          secret,
+          signOptions: { expiresIn: '24h' },
+        };
+      },
     }),
   ],
   controllers: [
@@ -78,6 +86,7 @@ import {
     SystemController,
   ],
   providers: [
+    JwtAuthGuard,
     AuthService,
     MailService,
     UsersService,

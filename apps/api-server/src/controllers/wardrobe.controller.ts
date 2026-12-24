@@ -6,20 +6,23 @@ import {
   Delete,
   Body,
   Param,
-  Query,
   UploadedFile,
   UseInterceptors,
   BadRequestException,
   HttpCode,
   HttpStatus,
+  UseGuards,
+  Req,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Options as MulterOptions } from 'multer';
 import {
   ApiTags,
   ApiOperation,
   ApiConsumes,
   ApiBody,
   ApiResponse,
+  ApiBearerAuth,
 } from '@nestjs/swagger';
 import { CloudinaryService } from '../services/cloudinary.service';
 import { WardrobeScannerService } from '../services/wardrobe-scanner.service';
@@ -32,8 +35,30 @@ import {
   ScanBulkResponseDto,
   BulkCommitDto,
 } from '../dto/scan-bulk.dto';
+import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { MAX_IMAGE_BYTES } from '../services/image-sanitizer.service';
+
+const allowedImageMimeTypes = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+]);
+const imageUploadOptions: MulterOptions = {
+  limits: { fileSize: MAX_IMAGE_BYTES, files: 1 },
+  fileFilter: (_request, file, callback) => {
+    if (!allowedImageMimeTypes.has(file.mimetype)) {
+      callback(
+        new BadRequestException('Chỉ chấp nhận tệp ảnh JPEG, PNG hoặc WEBP.'),
+      );
+      return;
+    }
+    callback(null, true);
+  },
+};
 
 @ApiTags('Wardrobe & Computer Vision')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
 @Controller('wardrobe')
 export class WardrobeController {
   constructor(
@@ -61,7 +86,7 @@ export class WardrobeController {
       },
     },
   })
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(FileInterceptor('image', imageUploadOptions))
   async uploadItemImage(@UploadedFile() file: Express.Multer.File) {
     if (!file) {
       throw new BadRequestException(
@@ -110,7 +135,7 @@ export class WardrobeController {
       },
     },
   })
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(FileInterceptor('image', imageUploadOptions))
   async sanitizeImageOnly(@UploadedFile() file: Express.Multer.File) {
     if (!file) {
       throw new BadRequestException(
@@ -121,10 +146,11 @@ export class WardrobeController {
     const before = await this.imageSanitizerService.inspectMetadata(
       file.buffer,
     );
-    const sanitized = await this.imageSanitizerService.sanitize(file.buffer);
-    const after = await this.imageSanitizerService.inspectMetadata(
-      sanitized.buffer,
+    const sanitizedBuffer = await this.imageSanitizerService.stripMetadata(
+      file.buffer,
     );
+    const after =
+      await this.imageSanitizerService.inspectMetadata(sanitizedBuffer);
 
     return {
       success: true,
@@ -144,7 +170,7 @@ export class WardrobeController {
           format: before.format,
         },
         sanitized_file: {
-          size_bytes: sanitized.buffer.length,
+          size_bytes: sanitizedBuffer.length,
           has_exif: after.hasExif,
           has_gps: after.hasGps,
           format: after.format,
@@ -156,7 +182,7 @@ export class WardrobeController {
 
   @Post('analyze-image')
   @ApiOperation({ summary: 'Phân tích và tách nền ảnh cho tủ đồ' })
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(FileInterceptor('image', imageUploadOptions))
   async analyzeItemImage(@UploadedFile() file: Express.Multer.File) {
     return this.uploadItemImage(file);
   }
@@ -172,26 +198,24 @@ export class WardrobeController {
     }
 
     // Nếu ảnh đã là ảnh tách nền của Cloudinary, trả về ngay lập tức
+    let imageUrl: URL | undefined;
+    try {
+      imageUrl = new URL(body.image_url);
+    } catch {
+      throw new BadRequestException('URL ảnh không hợp lệ.');
+    }
     if (
-      body.image_url.includes('e_background_removal') ||
-      (body.image_url.endsWith('.png') && body.image_url.includes('cloudinary'))
+      imageUrl.protocol === 'https:' &&
+      imageUrl.hostname === 'res.cloudinary.com' &&
+      imageUrl.pathname.includes('/upload/') &&
+      (body.image_url.includes('e_background_removal') ||
+        imageUrl.pathname.toLowerCase().endsWith('.png'))
     ) {
       return {
         success: true,
         message: 'Ảnh đã được tách nền.',
         raw_image_url: body.image_url,
         bg_removed_url: body.image_url,
-      };
-    }
-
-    // Nếu là ảnh Torano polo mẫu
-    if (body.image_url.includes('mtjanmyn2adj03')) {
-      return {
-        success: true,
-        message: 'Tách nền AI thành công!',
-        raw_image_url: body.image_url,
-        bg_removed_url:
-          'https://res.cloudinary.com/bvxcghig/image/upload/e_background_removal/v1/wearsy/wardrobe_items/yek4pytbpifbaihhg4ql.png',
       };
     }
 
@@ -229,13 +253,40 @@ export class WardrobeController {
       throw new BadRequestException('Vui lòng cung cấp hình ảnh để tân trang.');
     }
 
+    let sourceBuffer: Buffer;
+    if (body.image_url) {
+      sourceBuffer = await this.cloudinaryService.downloadPublicImage(
+        body.image_url,
+      );
+    } else {
+      const encodedImage = body.image_base64
+        ?.replace(/^data:image\/(?:jpeg|png|webp);base64,/i, '')
+        .trim();
+      if (
+        !encodedImage ||
+        encodedImage.length > Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 4 ||
+        !/^[A-Za-z0-9+/]*={0,2}$/.test(encodedImage)
+      ) {
+        throw new BadRequestException('Dữ liệu ảnh Base64 không hợp lệ.');
+      }
+      sourceBuffer = Buffer.from(encodedImage, 'base64');
+      if (
+        sourceBuffer.length > MAX_IMAGE_BYTES ||
+        sourceBuffer.toString('base64').replace(/=+$/, '') !==
+          encodedImage.replace(/=+$/, '')
+      ) {
+        throw new BadRequestException('Kích thước ảnh Base64 không hợp lệ.');
+      }
+    }
+    const sanitizedImage =
+      await this.cloudinaryService.stripExifMetadata(sourceBuffer);
+
     try {
       const orchestratorUrl = this.aiGatewayService.getOrchestratorUrl();
       const response = await axios.post(
         `${orchestratorUrl}/api/v1/wardrobe/enhance-garment`,
         {
-          image_url: body.image_url,
-          image_base64: body.image_base64,
+          image_base64: sanitizedImage.toString('base64'),
           name: body.name || 'Trang phục',
           category: body.category || 'Khác',
           color: body.color || 'Đa sắc',
@@ -304,13 +355,14 @@ export class WardrobeController {
     type: ScanBulkResponseDto,
   })
   @ApiResponse({ status: 400, description: 'Tệp tải lên không hợp lệ' })
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(FileInterceptor('image', imageUploadOptions))
   async scanWardrobeBulk(
     @UploadedFile() file: Express.Multer.File,
     @Body() body: ScanBulkBodyDto,
+    @Req() request: AuthenticatedRequest,
   ): Promise<ScanBulkResponseDto> {
     return this.wardrobeScannerService.scanWardrobeImage(file, {
-      userId: body.userId,
+      userId: request.user.sub,
       saveToCloset: body.saveToCloset,
     });
   }
@@ -325,8 +377,14 @@ export class WardrobeController {
     status: 200,
     description: 'Lưu hàng loạt trang phục vào tủ đồ thành công',
   })
-  async commitBulkItems(@Body() body: BulkCommitDto) {
-    return this.wardrobeScannerService.commitBulkItems(body);
+  async commitBulkItems(
+    @Body() body: BulkCommitDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.wardrobeScannerService.commitBulkItems({
+      ...body,
+      userId: request.user.sub,
+    });
   }
 
   // ─── Digital Wardrobe Items CRUD (Ủy quyền toàn bộ cho WardrobeService) ──
@@ -335,11 +393,8 @@ export class WardrobeController {
   @ApiOperation({
     summary: 'Lấy toàn bộ trang phục trong tủ đồ từ PostgreSQL Database',
   })
-  async getItems(
-    @Query('email') email?: string,
-    @Query('user_id') userId?: string,
-  ) {
-    return this.wardrobeService.getItems(email, userId);
+  async getItems(@Req() request: AuthenticatedRequest) {
+    return this.wardrobeService.getItems(request.user.sub);
   }
 
   @Post('items')
@@ -347,30 +402,34 @@ export class WardrobeController {
   @ApiOperation({
     summary: 'Lưu món đồ mới vào PostgreSQL Database của Server',
   })
-  async createItem(@Body() body: any) {
-    return this.wardrobeService.createItem(body);
+  async createItem(@Body() body: any, @Req() request: AuthenticatedRequest) {
+    return this.wardrobeService.createItem(body, request.user.sub);
   }
 
   @Put('items/:id')
   @ApiOperation({ summary: 'Cập nhật thông tin món đồ trên Database' })
-  async updateItem(@Param('id') id: string, @Body() body: any) {
-    return this.wardrobeService.updateItem(id, body);
+  async updateItem(
+    @Param('id') id: string,
+    @Body() body: any,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.wardrobeService.updateItem(id, body, request.user.sub);
   }
 
   @Delete('items/:id')
   @ApiOperation({ summary: 'Xóa món đồ khỏi Database' })
-  async deleteItem(@Param('id') id: string) {
-    return this.wardrobeService.deleteItem(id);
+  async deleteItem(
+    @Param('id') id: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.wardrobeService.deleteItem(id, request.user.sub);
   }
 
   @Delete('items')
   @ApiOperation({
     summary: 'Xóa toàn bộ trang phục của người dùng (Reset Tủ đồ trắng)',
   })
-  async clearAllItems(
-    @Query('email') email?: string,
-    @Query('user_id') userId?: string,
-  ) {
-    return this.wardrobeService.clearAllItems(email, userId);
+  async clearAllItems(@Req() request: AuthenticatedRequest) {
+    return this.wardrobeService.clearAllItems(request.user.sub);
   }
 }
