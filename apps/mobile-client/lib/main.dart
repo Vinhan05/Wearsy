@@ -63,8 +63,7 @@ class AuthWrapperScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(
       builder: (context, authProvider, child) {
-        if (authProvider.status == AuthStatus.uninitialized ||
-            authProvider.isLoading) {
+        if (authProvider.status == AuthStatus.uninitialized) {
           return Scaffold(
             body: Container(
               color: AppTheme.darkBackground,

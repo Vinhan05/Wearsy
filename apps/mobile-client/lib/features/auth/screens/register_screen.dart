@@ -98,7 +98,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       backgroundColor: Colors.transparent,
       builder: (bottomSheetContext) {
         return StatefulBuilder(
-          builder: (context, setModalState) {
+          builder: (modalContext, setModalState) {
             void verifyAndRegister() async {
               if (isVerifying) return;
               final otpCode = otpControllers.map((c) => c.text).join();
@@ -117,7 +117,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               });
 
               final authProvider =
-                  Provider.of<AuthProvider>(context, listen: false);
+                  Provider.of<AuthProvider>(modalContext, listen: false);
               final emailVerificationToken =
                   await authProvider.verifyOtp(email, otpCode);
 
@@ -126,6 +126,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 final isRateLimited = rawErr.contains('ThrottlerException') ||
                     rawErr.contains('Too Many Requests') ||
                     rawErr.contains('429');
+                if (!modalContext.mounted) return;
                 setModalState(() {
                   isVerifying = false;
                   otpError = isRateLimited
@@ -152,8 +153,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 analyticsConsent: _analyticsConsent,
               );
 
-              if (!bottomSheetContext.mounted) return;
-              Navigator.pop(bottomSheetContext);
+              if (bottomSheetContext.mounted) {
+                Navigator.pop(bottomSheetContext);
+              }
+
+              if (!mounted) return;
 
               if (success) {
                 try {
@@ -162,7 +166,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   await wardrobeProvider.clearAllItems();
                 } catch (_) {}
 
-                if (!context.mounted) return;
+                if (!mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
@@ -176,7 +180,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => const MainNavigationScreen(),
+                    builder: (_) => const MainNavigationScreen(),
                   ),
                   (route) => false,
                 );
@@ -192,7 +196,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
             return Padding(
               padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom,
+                bottom: MediaQuery.of(modalContext).viewInsets.bottom,
               ),
               child: Container(
                 padding: const EdgeInsets.all(24),
@@ -410,13 +414,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Center(
                       child: TextButton.icon(
                         onPressed: () async {
-                          final ap =
-                              Provider.of<AuthProvider>(context, listen: false);
+                          final ap = Provider.of<AuthProvider>(modalContext,
+                              listen: false);
                           final res = await ap.sendOtpEmail(email,
                               fullName: _nameController.text.trim());
-                          if (!context.mounted) return;
+                          if (!modalContext.mounted) return;
                           if (res.success) {
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            ScaffoldMessenger.of(modalContext).showSnackBar(
                               SnackBar(
                                 content: Text(
                                   isEn
@@ -427,7 +431,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                             );
                           } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            ScaffoldMessenger.of(modalContext).showSnackBar(
                               SnackBar(
                                 content: Text(
                                   res.errorMessage ??
@@ -481,7 +485,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
     if (!mounted) return;
     if (success) {
-      Navigator.pop(context); // return to main screen
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -491,6 +494,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           backgroundColor: AppTheme.primaryColor,
         ),
+      );
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+        (route) => false,
       );
     }
   }
