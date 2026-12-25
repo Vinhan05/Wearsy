@@ -456,6 +456,8 @@ class _AddItemScreenState extends State<AddItemScreen>
 
   void _triggerAIScan({bool isCustomUpload = false, String? targetPath}) async {
     final pathToAnalyze = targetPath ?? (_localImagePath ?? _currentImageUrl);
+    final isEn =
+        Provider.of<LanguageProvider>(context, listen: false).isEnglish;
 
     setState(() => _isAnalyzing = true);
 
@@ -502,8 +504,6 @@ class _AddItemScreenState extends State<AddItemScreen>
     }
 
     try {
-      final isEn =
-          Provider.of<LanguageProvider>(context, listen: false).isEnglish;
       final result = await ClothingAiService.analyzeImage(
         effectivePath,
         isEnglish: isEn,
