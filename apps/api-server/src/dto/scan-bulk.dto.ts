@@ -29,6 +29,16 @@ export class ScanBulkBodyDto {
   @Transform(({ value }) => value === 'true' || value === true)
   @IsBoolean()
   saveToCloset?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Ngôn ngữ trả về từ AI (vi hoặc en)',
+    example: 'en',
+    enum: ['vi', 'en'],
+  })
+  @IsOptional()
+  @IsString()
+  @IsIn(['vi', 'en'])
+  language?: 'vi' | 'en';
 }
 
 export class DetectedItemDto {

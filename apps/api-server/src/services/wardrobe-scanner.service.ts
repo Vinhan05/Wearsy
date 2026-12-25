@@ -66,8 +66,13 @@ export class WardrobeScannerService {
    */
   async scanWardrobeImage(
     file: Express.Multer.File,
-    options?: { userId?: string; saveToCloset?: boolean },
+    options?: {
+      userId?: string;
+      saveToCloset?: boolean;
+      language?: 'vi' | 'en';
+    },
   ): Promise<ScanBulkResponseDto> {
+    const isEnglish = options?.language === 'en';
     if (!file || !file.buffer) {
       throw new BadRequestException(
         'Vui lòng tải lên tệp hình ảnh tủ đồ hợp lệ.',
@@ -81,7 +86,48 @@ export class WardrobeScannerService {
     }
 
     // 1. Chuẩn bị prompt và cấu hình cho Gemini Vision
-    const systemInstruction = `
+    const systemInstruction = isEnglish
+      ? `
+[SYSTEM ROLE]
+You are a Computer Vision & Fashion AI Expert for the WEARSY app.
+Your task is to detect, count, and locate every garment in this photo of a user's wardrobe, rack, or folded clothes.
+
+[DETAILED TASKS]
+1. Detect all visible fashion items (even partially occluded on hangers or folded).
+2. For each item, return:
+   - name: Concise, natural English description (e.g., "White Oxford Shirt", "Black Oversized T-Shirt", "Indigo Straight-Leg Jeans", "Beige Blazer", "A-Line Skirt").
+   - category_code: ONLY choose 1 of: ["TOPS", "BOTTOMS", "OUTERWEAR", "FOOTWEAR", "ACCESSORIES"].
+     + TOPS: T-shirt, shirt, polo, sweater, hoodie, crop top, tank top...
+     + BOTTOMS: Jeans, trousers, shorts, chinos, skirts...
+     + OUTERWEAR: Blazer, windbreaker, puffer, trench coat, vest...
+     + FOOTWEAR: Sneakers, heels, boots, sandals...
+     + ACCESSORIES: Bag, belt, hat, scarf...
+   - sub_category: Detailed English garment type (e.g., "T-Shirt", "Shirt", "Jeans", "Trousers", "Jacket", "Skirt", "Sneakers").
+   - primary_color: Dominant English color (e.g., "White", "Black", "Navy Blue", "Blue", "Grey", "Beige", "Brown", "Red", "Pink", "Yellow", "Green").
+   - box_2d: Bounding box [ymin, xmin, ymax, xmax] normalized 0 to 1000.
+   - confidence: Detection confidence from 0.70 to 0.99.
+   - season: "SPRING" | "SUMMER" | "AUTUMN" | "WINTER" | "ALL".
+   - style_tags: Array of 2-3 English style tags (e.g., ["Casual", "Basic"], ["Office", "Smart Casual"]).
+
+[CRITICAL FORMAT]
+Return ONLY raw JSON matching this schema:
+{
+  "items": [
+    {
+      "name": "string",
+      "category_code": "TOPS" | "BOTTOMS" | "OUTERWEAR" | "FOOTWEAR" | "ACCESSORIES",
+      "sub_category": "string",
+      "primary_color": "string",
+      "box_2d": [ymin, xmin, ymax, xmax],
+      "confidence": number,
+      "season": "string",
+      "style_tags": ["string"]
+    }
+  ]
+}
+Do not add any explanation or markdown fences.
+`
+      : `
 [SYSTEM ROLE]
 Bạn là Chuyên gia Thị giác Máy tính (Computer Vision) & AI Thời trang của ứng dụng WEARSY.
 Nhiệm vụ của bạn là nhận diện, đếm số lượng và định vị từng món trang phục trong bức ảnh chụp toàn cảnh tủ đồ, sào đồ, hoặc chồng quần áo của người dùng.
@@ -151,7 +197,9 @@ Tuyệt đối không giải thích thêm hay bọc mã markdown ngoài JSON.
             role: 'user',
             parts: [
               {
-                text: 'Hãy quét bức ảnh tủ đồ này, đếm số lượng và định vị tất cả các loại quần áo, phụ kiện có trong ảnh.',
+                text: isEnglish
+                  ? 'Scan this wardrobe photo, count, and locate every clothing item and accessory in the image.'
+                  : 'Hãy quét bức ảnh tủ đồ này, đếm số lượng và định vị tất cả các loại quần áo, phụ kiện có trong ảnh.',
               },
               {
                 inlineData: {
@@ -212,14 +260,15 @@ Tuyệt đối không giải thích thêm hay bọc mã markdown ngoài JSON.
         name: 'Áo (Tops)',
       };
 
-      const subCategory = raw.sub_category || 'Trang phục';
+      const subCategory =
+        raw.sub_category || (isEnglish ? 'Garment' : 'Trang phục');
       const item: DetectedItemDto = {
         name: raw.name || `${subCategory} ${raw.primary_color || ''}`.trim(),
         categoryCode: code,
         categoryId: catInfo.id,
         categoryName: catInfo.name,
         subCategory,
-        primaryColor: raw.primary_color || 'Đa sắc',
+        primaryColor: raw.primary_color || (isEnglish ? 'Multi' : 'Đa sắc'),
         box2d:
           Array.isArray(raw.box_2d) && raw.box_2d.length === 4
             ? raw.box_2d

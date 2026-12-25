@@ -3,6 +3,7 @@ import 'package:wearsy_mobile/core/theme/app_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import '../../../core/localization/language_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/storage/token_storage.dart';
 import '../../../core/services/wardrobe_scanner_service.dart';
@@ -107,11 +108,14 @@ class _BulkScanScreenState extends State<BulkScanScreen>
     });
 
     try {
+      final isEn =
+          Provider.of<LanguageProvider>(context, listen: false).isEnglish;
       final email = await TokenStorage.getUserEmail();
       final result = await _scannerService.scanWardrobePhoto(
         _selectedImage!,
         userId: email,
         saveToCloset: false,
+        isEnglish: isEn,
       );
 
       if (!mounted) return;

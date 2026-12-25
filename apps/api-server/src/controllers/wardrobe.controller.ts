@@ -364,6 +364,7 @@ export class WardrobeController {
     return this.wardrobeScannerService.scanWardrobeImage(file, {
       userId: request.user.sub,
       saveToCloset: body.saveToCloset,
+      language: body.language === 'en' ? 'en' : 'vi',
     });
   }
 

@@ -502,11 +502,14 @@ class _AddItemScreenState extends State<AddItemScreen>
     }
 
     try {
-      final result = await ClothingAiService.analyzeImage(effectivePath);
+      final isEn =
+          Provider.of<LanguageProvider>(context, listen: false).isEnglish;
+      final result = await ClothingAiService.analyzeImage(
+        effectivePath,
+        isEnglish: isEn,
+      );
 
       if (mounted) {
-        final isEn =
-            Provider.of<LanguageProvider>(context, listen: false).isEnglish;
         setState(() {
           _isAnalyzing = false;
           _nameController.text =

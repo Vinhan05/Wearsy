@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../features/wardrobe/models/wardrobe_item_model.dart';
+import '../localization/language_provider.dart';
+import '../utils/tag_localization.dart';
 
 class ClothingAnalysisResult {
   final String name;
@@ -71,9 +73,12 @@ class ClothingAiService {
   /// Main recognition entry point: analyzes an image from local file path or remote URL
   /// BẮT BUỘC AI PHÂN TÍCH: Luôn ưu tiên gửi trực tiếp lên Gemini Multimodal Vision để nhận diện chính xác
   static Future<ClothingAnalysisResult> analyzeImage(
-      String imagePathOrUrl) async {
+    String imagePathOrUrl, {
+    bool? isEnglish,
+  }) async {
+    final useEnglish = isEnglish ?? LanguageProvider.isEnglishStatic;
     debugPrint(
-        '[ClothingAiService] Starting mandatory AI analysis for: $imagePathOrUrl');
+        '[ClothingAiService] Starting mandatory AI analysis for: $imagePathOrUrl (en=$useEnglish)');
 
     List<int>? imageBytes;
     try {
@@ -98,8 +103,11 @@ class ClothingAiService {
     // 1. Mandatory Gemini Multimodal Vision API Analysis with multi-model auto-retry
     if (imageBytes != null && imageBytes.isNotEmpty) {
       try {
-        final geminiResult =
-            await _analyzeWithGeminiVision(imagePathOrUrl, imageBytes);
+        final geminiResult = await _analyzeWithGeminiVision(
+          imagePathOrUrl,
+          imageBytes,
+          isEnglish: useEnglish,
+        );
         if (geminiResult != null) {
           debugPrint(
               '[ClothingAiService] Gemini Vision SUCCESS: ${geminiResult.name} • ${geminiResult.color} • ${geminiResult.category}');
@@ -113,14 +121,19 @@ class ClothingAiService {
     // 2. Smart Local Vision & Heuristic Fallback (dimension-aware & diverse tags)
     debugPrint(
         '[ClothingAiService] Falling back to intelligent local vision analyzer');
-    return await _smartLocalVisionFallback(imagePathOrUrl, imageBytes);
+    return await _smartLocalVisionFallback(
+      imagePathOrUrl,
+      imageBytes,
+      isEnglish: useEnglish,
+    );
   }
 
   /// Send image bytes to Gemini Multimodal Vision with optimized payload & fallback
   static Future<ClothingAnalysisResult?> _analyzeWithGeminiVision(
     String imagePathOrUrl,
-    List<int> imageBytes,
-  ) async {
+    List<int> imageBytes, {
+    required bool isEnglish,
+  }) async {
     // Tối ưu hóa kích thước ảnh payload (< 250KB) trước khi gửi qua API
     final optimizedBytes = await _optimizeImageBytes(imageBytes);
     final base64String = base64Encode(optimizedBytes);
@@ -151,8 +164,50 @@ class ClothingAiService {
       mimeType = 'image/gif';
     }
 
-    const promptText =
-        '''Bạn là chuyên gia thẩm định và stylist thời trang AI cao cấp của WEARSY.
+    final promptText = isEnglish
+        ? '''You are WEARSY's senior AI fashion appraiser and stylist.
+Task: Carefully analyze this clothing/accessory photo to accurately populate the digital wardrobe form.
+
+DETAILED CLASSIFICATION RULES (CRITICAL):
+1. CATEGORY (category) - Choose exactly 1 of:
+   - "bottoms": Pants, jeans, denim, trousers, chinos, wide-leg/baggy pants, straight-leg pants, cargo pants, shorts, skirts. If the photo focuses on the lower body or pants -> MUST be "bottoms", NOT "tops".
+   - "outerwear": Zip-up jackets, windbreakers, hooded jackets, blazers, bombers, trench coats, wool coats, cardigans.
+   - "tops": T-shirts, shirts, polo shirts, sweaters, tank tops, crop tops.
+   - "dresses": Dresses, evening gowns, maxi dresses, jumpsuits.
+   - "shoes": Sneakers, dress shoes, boots, sandals, slides.
+   - "accessories": Bags, backpacks, belts, hats, eyewear, watches, jewelry.
+
+2. DOMINANT COLOR (color) - OF THE MAIN GARMENT ONLY:
+   - Ignore background, mannequin, or styling items.
+   - Choose exactly 1 from: ['Black', 'White', 'Beige', 'Navy Blue', 'Grey', 'Brown', 'Red', 'Yellow', 'Pastel'].
+
+3. ITEM NAME (name):
+   - Short, natural English describing the fit and garment type (e.g., "Men's White Polo Shirt with Navy Collar", "Black Wide-Leg Jeans", "Grey Hooded Windbreaker Jacket").
+
+4. SUGGESTED BRAND (brand):
+   - Read logo/label if visible or suggest an appropriate brand (e.g., Levi's, Zara, Nike, Polo Ralph Lauren, Local Brand, Uniqlo).
+
+5. STYLE TAGS (tags) - 2 to 3 English tags matching the item:
+   - Wide-leg jeans/street: ["Streetwear", "Active", "Korean"]
+   - Trousers/shirts: ["Office", "Elegant", "Smart Casual"]
+   - Sport/sneakers: ["Active", "Sport", "Streetwear"]
+   - Party/evening dress: ["Party", "Elegant", "Vintage"]
+
+6. AI MATCH SCORE (aiMatchScore): decimal from 9.2 to 9.8.
+
+7. AI REASON (aiReason): 1 concise, professional English sentence describing the garment's design and style.
+
+RETURN ONLY VALID JSON (NO MARKDOWN, NO EXTRA TEXT):
+{
+  "name": "Black Wide-Leg Jeans",
+  "category": "bottoms",
+  "color": "Black",
+  "brand": "Local Brand",
+  "tags": ["Streetwear", "Active", "Korean"],
+  "aiMatchScore": 9.5,
+  "aiReason": "High-waisted black wide-leg jeans with a versatile streetwear silhouette that is easy to style."
+}'''
+        : '''Bạn là chuyên gia thẩm định và stylist thời trang AI cao cấp của WEARSY.
 Nhiệm vụ: Phân tích kỹ bức ảnh trang phục/phụ kiện này để điền form tủ đồ chuẩn xác nhất.
 
 QUY TẮC PHÂN LOẠI CHI TIẾT (CỰC KỲ QUAN TRỌNG):
@@ -254,7 +309,7 @@ TRẢ VỀ DUY NHẤT CHUỖI JSON HỢP LỆ (KHÔNG THÊM BẤT KỲ VĂN BẢ
                 if (part is Map<String, dynamic> && part['thought'] != true) {
                   final text = part['text'] as String?;
                   if (text != null && text.contains('{')) {
-                    final parsed = _extractJson(text);
+                    final parsed = _extractJson(text, isEnglish: isEnglish);
                     if (parsed != null) return parsed;
                   }
                 }
@@ -275,7 +330,10 @@ TRẢ VỀ DUY NHẤT CHUỖI JSON HỢP LỆ (KHÔNG THÊM BẤT KỲ VĂN BẢ
   }
 
   /// Robust JSON extractor that handles markdown fences, thoughts, and pre/post-text
-  static ClothingAnalysisResult? _extractJson(String rawText) {
+  static ClothingAnalysisResult? _extractJson(
+    String rawText, {
+    required bool isEnglish,
+  }) {
     try {
       final start = rawText.indexOf('{');
       final end = rawText.lastIndexOf('}');
@@ -334,7 +392,9 @@ TRẢ VỀ DUY NHẤT CHUỖI JSON HỢP LỆ (KHÔNG THÊM BẤT KỲ VĂN BẢ
         }
       }
       if (tagsList.isEmpty) {
-        tagsList.addAll(['Streetwear', 'Năng động']);
+        tagsList.addAll(
+          isEnglish ? ['Streetwear', 'Active'] : ['Streetwear', 'Năng động'],
+        );
       }
 
       double score = 9.5;
@@ -343,15 +403,25 @@ TRẢ VỀ DUY NHẤT CHUỖI JSON HỢP LỆ (KHÔNG THÊM BẤT KỲ VĂN BẢ
             .clamp(8.5, 9.9);
       }
 
+      final rawColor =
+          data['color']?.toString() ?? (isEnglish ? 'Black' : 'Đen');
+      final localizedColor = TagLocalization.getColorName(rawColor, isEnglish);
+      final localizedTags = tagsList
+          .map((t) => TagLocalization.getLocalizedTag(t, isEnglish))
+          .toList();
+
       return ClothingAnalysisResult(
-        name: data['name']?.toString() ?? 'Trang phục thời trang',
+        name: data['name']?.toString() ??
+            (isEnglish ? 'Fashion Garment' : 'Trang phục thời trang'),
         category: category,
-        color: data['color']?.toString() ?? 'Đen',
+        color: localizedColor,
         brand: data['brand']?.toString() ?? 'The North Face',
-        tags: tagsList,
+        tags: localizedTags,
         aiMatchScore: score,
         aiReason: data['aiReason']?.toString() ??
-            'AI đã phân tích cấu trúc, chất liệu và phối màu chuẩn xác.',
+            (isEnglish
+                ? 'AI analyzed the silhouette, fabric, and color palette.'
+                : 'AI đã phân tích cấu trúc, chất liệu và phối màu chuẩn xác.'),
       );
     } catch (e) {
       debugPrint('[ClothingAiService] _extractJson error: $e');
@@ -362,8 +432,9 @@ TRẢ VỀ DUY NHẤT CHUỖI JSON HỢP LỆ (KHÔNG THÊM BẤT KỲ VĂN BẢ
   /// Smart local pixel-sampling & fallback classifier
   static Future<ClothingAnalysisResult> _smartLocalVisionFallback(
     String path,
-    List<int>? bytes,
-  ) async {
+    List<int>? bytes, {
+    required bool isEnglish,
+  }) async {
     String detectedColor = 'Đen';
     int imgWidth = 0;
     int imgHeight = 0;
@@ -391,6 +462,7 @@ TRẢ VỀ DUY NHẤT CHUỖI JSON HỢP LỆ (KHÔNG THÊM BẤT KỲ VĂN BẢ
       }
     }
 
+    final displayColor = TagLocalization.getColorName(detectedColor, isEnglish);
     final double aspectRatio = (imgWidth > 0) ? (imgHeight / imgWidth) : 1.0;
     final lower = path.toLowerCase();
     final extraStyleTags = <String>[];
@@ -403,7 +475,7 @@ TRẢ VỀ DUY NHẤT CHUỖI JSON HỢP LỆ (KHÔNG THÊM BẤT KỲ VĂN BẢ
     if (lower.contains('school') ||
         lower.contains('dihoc') ||
         lower.contains('preppy')) {
-      extraStyleTags.add('Đi học');
+      extraStyleTags.add(isEnglish ? 'School' : 'Đi học');
     }
     if (lower.contains('oldmoney') || lower.contains('luxury')) {
       extraStyleTags.add('Old Money');
@@ -413,7 +485,7 @@ TRẢ VỀ DUY NHẤT CHUỖI JSON HỢP LỆ (KHÔNG THÊM BẤT KỲ VĂN BẢ
       extraStyleTags.add('Bohemian');
     }
     if (lower.contains('beach') || lower.contains('bien')) {
-      extraStyleTags.add('Đi biển');
+      extraStyleTags.add(isEnglish ? 'Beach' : 'Đi biển');
     }
 
     // 1. Shoes
@@ -423,19 +495,22 @@ TRẢ VỀ DUY NHẤT CHUỖI JSON HỢP LỆ (KHÔNG THÊM BẤT KỲ VĂN BẢ
         lower.contains('boot') ||
         lower.contains('sandal')) {
       return ClothingAnalysisResult(
-        name: 'Giày Thể Thao Sneaker Năng Động',
+        name: isEnglish
+            ? 'Active Everyday Sneakers'
+            : 'Giày Thể Thao Sneaker Năng Động',
         category: WardrobeCategory.shoes,
-        color: detectedColor,
+        color: displayColor,
         brand: 'Nike',
         tags: {
-          'Năng động',
+          isEnglish ? 'Active' : 'Năng động',
           'Streetwear',
-          'Thể thao',
+          isEnglish ? 'Sport' : 'Thể thao',
           ...extraStyleTags,
         }.toList(),
         aiMatchScore: 9.6,
-        aiReason:
-            'Giày thể thao êm ái, tông $detectedColor dễ kết hợp với trang phục hằng ngày.',
+        aiReason: isEnglish
+            ? 'Comfortable $displayColor sneakers easy to pair with daily outfits.'
+            : 'Giày thể thao êm ái, tông $detectedColor dễ kết hợp với trang phục hằng ngày.',
       );
     }
 
@@ -447,18 +522,22 @@ TRẢ VỀ DUY NHẤT CHUỖI JSON HỢP LỆ (KHÔNG THÊM BẤT KỲ VĂN BẢ
         lower.contains('kinh') ||
         lower.contains('belt')) {
       return ClothingAnalysisResult(
-        name: 'Phụ Kiện Thời Trang Điểm Nhấn',
+        name: isEnglish
+            ? 'Statement Fashion Accessory'
+            : 'Phụ Kiện Thời Trang Điểm Nhấn',
         category: WardrobeCategory.accessories,
-        color: detectedColor,
+        color: displayColor,
         brand: 'Local Brand',
         tags: {
-          'Tối giản',
+          isEnglish ? 'Minimalist' : 'Tối giản',
           'Smart Casual',
-          'Xu hướng',
+          isEnglish ? 'Trendy' : 'Xu hướng',
           ...extraStyleTags,
         }.toList(),
         aiMatchScore: 9.2,
-        aiReason: 'Phụ kiện tôn vẻ ngoài sành điệu và hoàn thiện phong cách.',
+        aiReason: isEnglish
+            ? 'A refined accessory that elevates and completes your look.'
+            : 'Phụ kiện tôn vẻ ngoài sành điệu và hoàn thiện phong cách.',
       );
     }
 
@@ -471,19 +550,22 @@ TRẢ VỀ DUY NHẤT CHUỖI JSON HỢP LỆ (KHÔNG THÊM BẤT KỲ VĂN BẢ
         lower.contains('cardigan') ||
         lower.contains('bomber')) {
       return ClothingAnalysisResult(
-        name: 'Áo Khoác Gió Nam Có Mũ',
+        name: isEnglish
+            ? "Men's Hooded Windbreaker Jacket"
+            : 'Áo Khoác Gió Nam Có Mũ',
         category: WardrobeCategory.outerwear,
-        color: detectedColor,
+        color: displayColor,
         brand: 'The North Face',
         tags: {
           'Streetwear',
-          'Năng động',
+          isEnglish ? 'Active' : 'Năng động',
           'Gorpcore',
           ...extraStyleTags,
         }.toList(),
         aiMatchScore: (9.3 + Random().nextDouble() * 0.4).clamp(9.0, 9.8),
-        aiReason:
-            'Áo khoác có khóa kéo và mũ trùm hiện đại, tông $detectedColor chuẩn phong cách năng động.',
+        aiReason: isEnglish
+            ? 'Modern zip-up hooded windbreaker in $displayColor for an active look.'
+            : 'Áo khoác có khóa kéo và mũ trùm hiện đại, tông $detectedColor chuẩn phong cách năng động.',
       );
     }
 
@@ -493,19 +575,20 @@ TRẢ VỀ DUY NHẤT CHUỖI JSON HỢP LỆ (KHÔNG THÊM BẤT KỲ VĂN BẢ
         lower.contains('vay lien') ||
         lower.contains('jumpsuit')) {
       return ClothingAnalysisResult(
-        name: 'Đầm Thời Trang Thiết Kế',
+        name: isEnglish ? 'Tailored Designer Dress' : 'Đầm Thời Trang Thiết Kế',
         category: WardrobeCategory.dresses,
-        color: detectedColor,
+        color: displayColor,
         brand: 'Zara',
         tags: {
-          'Dự tiệc',
-          'Thanh lịch',
-          'Quyến rũ',
+          isEnglish ? 'Party' : 'Dự tiệc',
+          isEnglish ? 'Elegant' : 'Thanh lịch',
+          isEnglish ? 'Chic' : 'Quyến rũ',
           ...extraStyleTags,
         }.toList(),
         aiMatchScore: (9.3 + Random().nextDouble() * 0.4).clamp(9.0, 9.8),
-        aiReason:
-            'Thiết kế đầm dáng đẹp tôn đường nét, tông $detectedColor thanh lịch.',
+        aiReason: isEnglish
+            ? 'Flattering tailored dress silhouette in elegant $displayColor.'
+            : 'Thiết kế đầm dáng đẹp tôn đường nét, tông $detectedColor thanh lịch.',
       );
     }
 
@@ -522,86 +605,100 @@ TRẢ VỀ DUY NHẤT CHUỖI JSON HỢP LỆ (KHÔNG THÊM BẤT KỲ VĂN BẢ
     if (isBottomsByKeyword || isBottomsByShape) {
       if (lower.contains('short')) {
         return ClothingAnalysisResult(
-          name: 'Quần Short Thể Thao Năng Động',
+          name: isEnglish
+              ? 'Active Casual Shorts'
+              : 'Quần Short Thể Thao Năng Động',
           category: WardrobeCategory.bottoms,
-          color: detectedColor,
+          color: displayColor,
           brand: 'Local Brand',
           tags: {
-            'Năng động',
+            isEnglish ? 'Active' : 'Năng động',
             'Streetwear',
-            'Thể thao',
+            isEnglish ? 'Sport' : 'Thể thao',
             ...extraStyleTags,
           }.toList(),
           aiMatchScore: 9.4,
-          aiReason:
-              'Quần short trẻ trung, thoáng mát phù hợp dạo phố hay vận động.',
+          aiReason: isEnglish
+              ? 'Breathable, youthful shorts ideal for casual outings or workouts.'
+              : 'Quần short trẻ trung, thoáng mát phù hợp dạo phố hay vận động.',
         );
       }
 
       // Quần dài (Jean, Âu, Baggy)
       if (detectedColor == 'Đen') {
         return ClothingAnalysisResult(
-          name: 'Quần Jean Ống Rộng Màu Đen',
+          name:
+              isEnglish ? 'Black Wide-Leg Jeans' : 'Quần Jean Ống Rộng Màu Đen',
           category: WardrobeCategory.bottoms,
-          color: 'Đen',
+          color: displayColor,
           brand: 'VUMINERE',
           tags: {
             'Streetwear',
-            'Năng động',
-            'Hàn Quốc',
+            isEnglish ? 'Active' : 'Năng động',
+            isEnglish ? 'Korean' : 'Hàn Quốc',
             ...extraStyleTags,
           }.toList(),
           aiMatchScore: (9.4 + Random().nextDouble() * 0.3).clamp(9.2, 9.8),
-          aiReason:
-              'Quần jean ống rộng màu đen form dáng suông thoải mái, mang đậm phong cách streetwear năng động.',
+          aiReason: isEnglish
+              ? 'Relaxed black wide-leg jeans with a versatile streetwear silhouette.'
+              : 'Quần jean ống rộng màu đen form dáng suông thoải mái, mang đậm phong cách streetwear năng động.',
         );
       } else if (detectedColor == 'Xanh Navy') {
         return ClothingAnalysisResult(
-          name: 'Quần Denim Ống Suông Indigo',
+          name: isEnglish
+              ? 'Indigo Straight-Leg Denim Jeans'
+              : 'Quần Denim Ống Suông Indigo',
           category: WardrobeCategory.bottoms,
-          color: 'Xanh Navy',
+          color: displayColor,
           brand: 'Levi\'s',
           tags: {
             'Vintage',
             'Streetwear',
-            'Năng động',
+            isEnglish ? 'Active' : 'Năng động',
             ...extraStyleTags,
           }.toList(),
           aiMatchScore: 9.5,
-          aiReason:
-              'Chất liệu denim xanh indigo bền đẹp, phom suông cổ điển tôn dáng và dễ phối đồ.',
+          aiReason: isEnglish
+              ? 'Durable indigo denim with a classic straight-leg cut that pairs effortlessly.'
+              : 'Chất liệu denim xanh indigo bền đẹp, phom suông cổ điển tôn dáng và dễ phối đồ.',
         );
       } else if (detectedColor == 'Be' || detectedColor == 'Trắng') {
         return ClothingAnalysisResult(
-          name: 'Quần Tây Âu Dáng Suông Tối Giản',
+          name: isEnglish
+              ? 'Minimalist Straight-Leg Trousers'
+              : 'Quần Tây Âu Dáng Suông Tối Giản',
           category: WardrobeCategory.bottoms,
-          color: detectedColor,
+          color: displayColor,
           brand: 'Zara',
           tags: {
-            'Công sở',
-            'Thanh lịch',
+            isEnglish ? 'Office' : 'Công sở',
+            isEnglish ? 'Elegant' : 'Thanh lịch',
             'Smart Casual',
             ...extraStyleTags,
           }.toList(),
           aiMatchScore: 9.5,
-          aiReason:
-              'Quần âu phom suông tông $detectedColor thanh lịch, hoàn hảo cho môi trường công sở hoặc dạo phố.',
+          aiReason: isEnglish
+              ? 'Tailored straight-leg trousers in $displayColor, ideal for office or casual wear.'
+              : 'Quần âu phom suông tông $detectedColor thanh lịch, hoàn hảo cho môi trường công sở hoặc dạo phố.',
         );
       } else {
         return ClothingAnalysisResult(
-          name: 'Quần Thời Trang Dáng Suông',
+          name: isEnglish
+              ? 'Straight-Leg Tailored Pants'
+              : 'Quần Thời Trang Dáng Suông',
           category: WardrobeCategory.bottoms,
-          color: detectedColor,
+          color: displayColor,
           brand: 'Local Brand',
           tags: {
-            'Năng động',
+            isEnglish ? 'Active' : 'Năng động',
             'Streetwear',
-            'Tối giản',
+            isEnglish ? 'Minimalist' : 'Tối giản',
             ...extraStyleTags,
           }.toList(),
           aiMatchScore: 9.4,
-          aiReason:
-              'Dáng quần đứng phom, màu sắc $detectedColor hiện đại và phong cách.',
+          aiReason: isEnglish
+              ? 'Structured straight-leg pants in a modern $displayColor tone.'
+              : 'Dáng quần đứng phom, màu sắc $detectedColor hiện đại và phong cách.',
         );
       }
     }
@@ -609,84 +706,95 @@ TRẢ VỀ DUY NHẤT CHUỖI JSON HỢP LỆ (KHÔNG THÊM BẤT KỲ VĂN BẢ
     // 6. Default: Tops (Áo)
     if (detectedColor == 'Đen') {
       return ClothingAnalysisResult(
-        name: 'Áo Thun Cotton Form Rộng Đen',
+        name: isEnglish
+            ? 'Black Relaxed Cotton T-Shirt'
+            : 'Áo Thun Cotton Form Rộng Đen',
         category: WardrobeCategory.tops,
-        color: 'Đen',
+        color: displayColor,
         brand: 'Local Brand',
         tags: {
           'Streetwear',
-          'Tối giản',
-          'Năng động',
+          isEnglish ? 'Minimalist' : 'Tối giản',
+          isEnglish ? 'Active' : 'Năng động',
           ...extraStyleTags,
         }.toList(),
         aiMatchScore: (9.2 + Random().nextDouble() * 0.4).clamp(9.0, 9.8),
-        aiReason:
-            'Áo thun cotton màu đen phom rộng trẻ trung, phong cách streetwear cá tính.',
+        aiReason: isEnglish
+            ? 'Relaxed-fit black cotton t-shirt with a clean streetwear look.'
+            : 'Áo thun cotton màu đen phom rộng trẻ trung, phong cách streetwear cá tính.',
       );
     } else if (detectedColor == 'Trắng') {
       return ClothingAnalysisResult(
-        name: 'Áo Thun Trắng Basic Tối Giản',
+        name: isEnglish
+            ? 'Minimalist Basic White T-Shirt'
+            : 'Áo Thun Trắng Basic Tối Giản',
         category: WardrobeCategory.tops,
-        color: 'Trắng',
+        color: displayColor,
         brand: 'Uniqlo',
         tags: {
-          'Tối giản',
+          isEnglish ? 'Minimalist' : 'Tối giản',
           'Smart Casual',
-          'Năng động',
+          isEnglish ? 'Active' : 'Năng động',
           ...extraStyleTags,
         }.toList(),
         aiMatchScore: 9.5,
-        aiReason:
-            'Áo thun trắng kinh điển, chất liệu thoáng mát và là item cơ bản dễ phối mọi phong cách.',
+        aiReason: isEnglish
+            ? 'Classic breathable white t-shirt — an essential piece for any style.'
+            : 'Áo thun trắng kinh điển, chất liệu thoáng mát và là item cơ bản dễ phối mọi phong cách.',
       );
     } else if (detectedColor == 'Be') {
       return ClothingAnalysisResult(
-        name: 'Áo Polo Dệt Kim Tông Be',
+        name: isEnglish ? 'Beige Knit Polo Shirt' : 'Áo Polo Dệt Kim Tông Be',
         category: WardrobeCategory.tops,
-        color: 'Be',
+        color: displayColor,
         brand: 'Zara',
         tags: {
           'Smart Casual',
-          'Thanh lịch',
+          isEnglish ? 'Elegant' : 'Thanh lịch',
           'Vintage',
           ...extraStyleTags,
         }.toList(),
         aiMatchScore: 9.4,
-        aiReason:
-            'Chất dệt kim tông be ấm áp, phong cách smart casual nhã nhặn và lịch sự.',
+        aiReason: isEnglish
+            ? 'Warm beige knit polo offering a refined smart casual appearance.'
+            : 'Chất dệt kim tông be ấm áp, phong cách smart casual nhã nhặn và lịch sự.',
       );
     } else if (detectedColor == 'Xanh Navy') {
       return ClothingAnalysisResult(
-        name: 'Áo Sơ Mi Classic Xanh Navy',
+        name: isEnglish
+            ? 'Classic Navy Blue Shirt'
+            : 'Áo Sơ Mi Classic Xanh Navy',
         category: WardrobeCategory.tops,
-        color: 'Xanh Navy',
+        color: displayColor,
         brand: 'Zara',
         tags: {
-          'Công sở',
-          'Thanh lịch',
+          isEnglish ? 'Office' : 'Công sở',
+          isEnglish ? 'Elegant' : 'Thanh lịch',
           'Smart Casual',
           ...extraStyleTags,
         }.toList(),
         aiMatchScore: 9.4,
-        aiReason:
-            'Áo sơ mi xanh navy thanh lịch, chỉn chu cho các cuộc họp và sự kiện quan trọng.',
+        aiReason: isEnglish
+            ? 'Polished navy blue shirt suitable for meetings and formal occasions.'
+            : 'Áo sơ mi xanh navy thanh lịch, chỉn chu cho các cuộc họp và sự kiện quan trọng.',
       );
     }
 
     return ClothingAnalysisResult(
-      name: 'Áo Thời Trang Thiết Kế',
+      name: isEnglish ? 'Designer Everyday Top' : 'Áo Thời Trang Thiết Kế',
       category: WardrobeCategory.tops,
-      color: detectedColor,
+      color: displayColor,
       brand: 'Local Brand',
       tags: {
-        'Năng động',
-        'Tối giản',
-        'Trẻ trung',
+        isEnglish ? 'Active' : 'Năng động',
+        isEnglish ? 'Minimalist' : 'Tối giản',
+        isEnglish ? 'Modern' : 'Trẻ trung',
         ...extraStyleTags,
       }.toList(),
       aiMatchScore: (9.1 + Random().nextDouble() * 0.5).clamp(9.0, 9.8),
-      aiReason:
-          'Áo thời trang phong cách linh hoạt, tông $detectedColor dễ phối đồ.',
+      aiReason: isEnglish
+          ? 'Versatile fashion top in $displayColor that pairs easily.'
+          : 'Áo thời trang phong cách linh hoạt, tông $detectedColor dễ phối đồ.',
     );
   }
 

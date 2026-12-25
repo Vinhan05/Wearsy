@@ -132,44 +132,131 @@ class TagLocalization {
     }
   }
 
-  /// Dịch màu sắc chuẩn 100%
+  /// Dịch màu sắc chuẩn 100% hai chiều VI ↔ EN
   static String getColorName(String color, bool isEn) {
-    if (!isEn) return color;
-    switch (color.trim().toLowerCase()) {
-      case 'trắng':
-        return 'White';
-      case 'trắng trơn':
-        return 'Solid White';
-      case 'trắng da':
-        return 'White Leather';
-      case 'trắng ngà':
-        return 'Off-White';
-      case 'đen':
-        return 'Black';
-      case 'đen da':
-        return 'Black Leather';
-      case 'đen xám':
-        return 'Charcoal Grey';
-      case 'xanh navy':
-        return 'Navy Blue';
-      case 'xám':
-        return 'Grey';
-      case 'nâu':
-        return 'Brown';
-      case 'đỏ':
-        return 'Red';
-      case 'xanh lá':
-        return 'Green';
-      case 'vàng':
-        return 'Yellow';
-      case 'be':
-        return 'Beige';
-      case 'be sữa':
-        return 'Milk Beige';
-      case 'pastel':
-        return 'Pastel';
-      default:
-        return color;
+    final key = color.trim().toLowerCase();
+    if (isEn) {
+      switch (key) {
+        case 'trắng':
+        case 'white':
+          return 'White';
+        case 'trắng trơn':
+        case 'solid white':
+          return 'Solid White';
+        case 'trắng da':
+        case 'white leather':
+          return 'White Leather';
+        case 'trắng ngà':
+        case 'off-white':
+          return 'Off-White';
+        case 'đen':
+        case 'black':
+          return 'Black';
+        case 'đen da':
+        case 'black leather':
+          return 'Black Leather';
+        case 'đen xám':
+        case 'charcoal grey':
+          return 'Charcoal Grey';
+        case 'xanh navy':
+        case 'navy blue':
+        case 'navy':
+          return 'Navy Blue';
+        case 'xanh dương':
+        case 'xanh lam':
+        case 'blue':
+          return 'Blue';
+        case 'xám':
+        case 'grey':
+        case 'gray':
+          return 'Grey';
+        case 'nâu':
+        case 'brown':
+          return 'Brown';
+        case 'đỏ':
+        case 'red':
+          return 'Red';
+        case 'hồng':
+        case 'pink':
+          return 'Pink';
+        case 'xanh lá':
+        case 'green':
+          return 'Green';
+        case 'vàng':
+        case 'yellow':
+          return 'Yellow';
+        case 'be':
+        case 'beige':
+          return 'Beige';
+        case 'be sữa':
+        case 'milk beige':
+          return 'Milk Beige';
+        case 'pastel':
+          return 'Pastel';
+        default:
+          return color;
+      }
+    } else {
+      switch (key) {
+        case 'white':
+        case 'trắng':
+          return 'Trắng';
+        case 'solid white':
+        case 'trắng trơn':
+          return 'Trắng trơn';
+        case 'white leather':
+        case 'trắng da':
+          return 'Trắng da';
+        case 'off-white':
+        case 'trắng ngà':
+          return 'Trắng ngà';
+        case 'black':
+        case 'đen':
+          return 'Đen';
+        case 'black leather':
+        case 'đen da':
+          return 'Đen da';
+        case 'charcoal grey':
+        case 'đen xám':
+          return 'Đen xám';
+        case 'navy blue':
+        case 'navy':
+        case 'xanh navy':
+          return 'Xanh Navy';
+        case 'blue':
+        case 'xanh dương':
+        case 'xanh lam':
+          return 'Xanh dương';
+        case 'grey':
+        case 'gray':
+        case 'xám':
+          return 'Xám';
+        case 'brown':
+        case 'nâu':
+          return 'Nâu';
+        case 'red':
+        case 'đỏ':
+          return 'Đỏ';
+        case 'pink':
+        case 'hồng':
+          return 'Hồng';
+        case 'green':
+        case 'xanh lá':
+          return 'Xanh lá';
+        case 'yellow':
+        case 'vàng':
+          return 'Vàng';
+        case 'beige':
+        case 'be':
+          return 'Be';
+        case 'milk beige':
+        case 'be sữa':
+          return 'Be sữa';
+        case 'pastel':
+          return 'Pastel';
+        default:
+          return color;
+      }
     }
   }
 

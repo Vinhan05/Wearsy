@@ -7,6 +7,7 @@ import 'smart_fit_engine.dart';
 import 'smart_shopping_ai_service.dart';
 
 import '../constants/api_constants.dart';
+import '../localization/language_provider.dart';
 import '../models/user_style_persona_model.dart';
 import '../storage/style_persona_storage.dart';
 
@@ -28,7 +29,9 @@ class SmartFitAiService {
     String occasion = 'Công sở thường ngày',
     String stylePreference = 'Thanh lịch, hiện đại',
     String userName = 'Bạn',
+    bool? isEnglish,
   }) async {
+    final useEnglish = isEnglish ?? LanguageProvider.isEnglishStatic;
     // Tải hồ sơ phong cách lưu cục bộ trên máy
     final persona = await StylePersonaStorage.loadPersona();
     final effectiveStyle = (stylePreference.isNotEmpty &&
@@ -51,6 +54,7 @@ class SmartFitAiService {
         bodyAnalysis: bodyAnalysis,
         occasion: occasion,
         persona: persona,
+        isEnglish: useEnglish,
       );
     }
 
@@ -77,6 +81,7 @@ class SmartFitAiService {
       bodyAnalysis: bodyAnalysis,
       occasion: occasion,
       persona: persona,
+      isEnglish: useEnglish,
     );
   }
 
@@ -280,7 +285,9 @@ class SmartFitAiService {
     required BodyAnalysisResult bodyAnalysis,
     required String occasion,
     UserStylePersonaModel? persona,
+    bool? isEnglish,
   }) {
+    final useEnglish = isEnglish ?? LanguageProvider.isEnglishStatic;
     // Sắp xếp các món đồ dựa trên mức độ phù hợp với Persona (màu yêu thích, style tags)
     final sortedItems = List<WardrobeItemModel>.from(wardrobeItems);
     if (persona != null && sortedItems.isNotEmpty) {
@@ -355,15 +362,21 @@ class SmartFitAiService {
 
     return OutfitModel(
       id: 'outfit_local_${DateTime.now().millisecondsSinceEpoch}',
-      name: 'Phối Đồ Hài Hòa Cho $occasion',
+      name: useEnglish
+          ? 'Balanced Outfit for $occasion'
+          : 'Phối Đồ Hài Hòa Cho $occasion',
       occasion: _matchOccasion(occasion),
-      weatherSuitable: ['Mọi thời tiết'],
+      weatherSuitable: [useEnglish ? 'All weather' : 'Mọi thời tiết'],
       aiScore: 9.2,
       eleganceScore: 9.2,
       colorScore: 9.0,
       aiReason: selectedItems.isNotEmpty
-          ? 'Sự kết hợp giữa ${selectedItems.map((e) => e.name).join(' và ')} được phối theo tỷ lệ chuẩn 1/3 - 2/3, tôn dáng và hòa hợp màu sắc.'
-          : 'Tủ đồ của bạn chưa có đủ món để phối.',
+          ? (useEnglish
+              ? 'Pairing ${selectedItems.map((e) => e.name).join(' and ')} following the 1/3 - 2/3 proportion rule for a flattering, harmonious look.'
+              : 'Sự kết hợp giữa ${selectedItems.map((e) => e.name).join(' và ')} được phối theo tỷ lệ chuẩn 1/3 - 2/3, tôn dáng và hòa hợp màu sắc.')
+          : (useEnglish
+              ? 'Your wardrobe does not have enough items to build a full outfit yet.'
+              : 'Tủ đồ của bạn chưa có đủ món để phối.'),
       itemIds: itemIds,
       coverImageUrl:
           selectedItems.isNotEmpty ? selectedItems.first.imageUrl : '',
@@ -371,7 +384,9 @@ class SmartFitAiService {
         sizeRecommendation: 'Size ${bodyAnalysis.estimatedSize}',
         bodyProportionTip: bodyAnalysis.defaultProportionTip.isNotEmpty
             ? bodyAnalysis.defaultProportionTip
-            : 'Sơ vin áo gọn gàng để nâng cao tỷ lệ chân.',
+            : (useEnglish
+                ? 'Tuck in your top neatly to elongate leg proportions.'
+                : 'Sơ vin áo gọn gàng để nâng cao tỷ lệ chân.'),
         fitWarnings: bodyAnalysis.fitWarnings,
         bmi: bodyAnalysis.bmi,
         bodyFrame: bodyAnalysis.bodyFrame,
@@ -408,7 +423,9 @@ class SmartFitAiService {
     String gender = 'Nam',
     String userName = 'Vi Nhân',
     bool forceFinalize = false,
+    bool? isEnglish,
   }) async {
+    final useEnglish = isEnglish ?? LanguageProvider.isEnglishStatic;
     final persona = await StylePersonaStorage.loadPersona();
 
     final isMale = gender.toLowerCase().contains('nam') ||
@@ -477,6 +494,7 @@ class SmartFitAiService {
         forceFinalize: forceFinalize,
         persona: persona,
         productPreview: productPreview,
+        isEnglish: useEnglish,
       );
       if (geminiResponse != null) {
         return geminiResponse;
@@ -500,6 +518,7 @@ class SmartFitAiService {
     final payload = {
       'messages': enrichedMessages,
       'user_name': userName,
+      'language': useEnglish ? 'en' : 'vi',
       'user_profile': {
         'gender': gender,
         'height_cm': heightCm,
@@ -530,7 +549,9 @@ class SmartFitAiService {
         final replyText = (data['reply']?.toString() ?? '').trim();
         final safeReply = replyText.isNotEmpty
             ? replyText
-            : 'Chào bạn! Stylist rất sẵn lòng hỗ trợ. Bạn muốn diện trang phục cho dịp nào thế ạ?';
+            : (useEnglish
+                ? 'Hi! I would love to help style your look. What occasion are you dressing for?'
+                : 'Chào bạn! Stylist rất sẵn lòng hỗ trợ. Bạn muốn diện trang phục cho dịp nào thế ạ?');
 
         if (data['action'] == 'FINALIZE_OUTFIT') {
           final outfit = _parseOutfitFromJson(
@@ -538,8 +559,9 @@ class SmartFitAiService {
             wardrobeItems,
             bodyAnalysis,
             messages.isNotEmpty
-                ? messages.last['content'] ?? 'Đi chơi'
-                : 'Đi chơi',
+                ? messages.last['content'] ??
+                    (useEnglish ? 'Casual' : 'Đi chơi')
+                : (useEnglish ? 'Casual' : 'Đi chơi'),
           );
           return {
             'action': 'FINALIZE_OUTFIT',
@@ -565,9 +587,10 @@ class SmartFitAiService {
         wardrobeItems: wardrobeItems,
         bodyAnalysis: bodyAnalysis,
         occasion: messages.isNotEmpty
-            ? messages.last['content'] ?? 'Đi chơi'
-            : 'Đi chơi',
+            ? messages.last['content'] ?? (useEnglish ? 'Casual' : 'Đi chơi')
+            : (useEnglish ? 'Casual' : 'Đi chơi'),
         persona: persona,
+        isEnglish: useEnglish,
       );
       return {
         'action': 'FINALIZE_OUTFIT',
@@ -582,8 +605,9 @@ class SmartFitAiService {
         : (gender.toLowerCase().contains('nữ') ? 'chị' : 'bạn');
     return {
       'action': 'CONVERSATION',
-      'reply':
-          'Chào $salutation $userName! Dựa vào thời tiết và tính chất sự kiện, $salutation muốn đi dự tiệc loại nào thế ạ? Đám cưới ở khách sạn sang trọng hay tiệc ngoài trời, để em gợi ý set đồ chuẩn nhất từ tủ đồ nhé!',
+      'reply': useEnglish
+          ? 'Hi $userName! Depending on the weather and venue, what kind of event are you attending (formal hotel dinner, outdoor garden party, or casual meetup)? I will curate the best outfit straight from your wardrobe!'
+          : 'Chào $salutation $userName! Dựa vào thời tiết và tính chất sự kiện, $salutation muốn đi dự tiệc loại nào thế ạ? Đám cưới ở khách sạn sang trọng hay tiệc ngoài trời, để em gợi ý set đồ chuẩn nhất từ tủ đồ nhé!',
       if (productPreview != null) 'product_preview': productPreview,
     };
   }
@@ -598,12 +622,13 @@ class SmartFitAiService {
     required bool forceFinalize,
     required UserStylePersonaModel persona,
     Map<String, String>? productPreview,
+    required bool isEnglish,
   }) async {
     final apiKey = _geminiApiKey;
     if (apiKey.isEmpty) return null;
 
     final wardrobeLines = wardrobeItems.take(30).map((w) {
-      return '- [ID: ${w.id}] ${w.name} (Loại: ${w.category.displayName}, Màu: ${w.color}, Style: ${w.tags.join(", ")})';
+      return '- [ID: ${w.id}] ${w.name} (${isEnglish ? "Category" : "Loại"}: ${w.category.displayName}, ${isEnglish ? "Color" : "Màu"}: ${w.color}, Style: ${w.tags.join(", ")})';
     }).join('\n');
 
     final isMale = gender.toLowerCase().contains('nam') ||
@@ -612,7 +637,31 @@ class SmartFitAiService {
     final effectiveGender = isMale ? 'Nam' : 'Nữ';
     final salutation = isMale ? 'anh' : 'chị';
 
-    final systemInstruction = '''
+    final systemInstruction = isEnglish
+        ? '''
+You are WEARSY AI STYLIST — a senior personal fashion advisor.
+
+CLIENT PROFILE:
+- Name: $userName (Gender: ${isMale ? 'Male' : 'Female'}).
+- Estimated fit: balanced, well-proportioned build (Size ${bodyAnalysis.estimatedSize}).
+- Style preference: ${persona.toPromptContext().isNotEmpty ? persona.toPromptContext() : 'Modern, refined, smart casual'}
+
+REAL WARDROBE ITEMS BELONGING TO $userName:
+${wardrobeLines.isNotEmpty ? wardrobeLines : '(Wardrobe is currently empty)'}
+
+CORE STYLING RULES (STRICT):
+1. ALWAYS respond in natural, warm, polished ENGLISH.
+2. NEVER bluntly state raw height/weight numbers (e.g., never say "with your 170cm height"). Use refined phrasing like "balanced silhouette" or "clean proportions".
+3. ALWAYS write complete, well-rounded replies — never cut off mid-sentence.
+4. When the client mentions an occasion (wedding, office, date, outing), reference practical context (weather, venue) and IMMEDIATELY suggest real items from their wardrobe by name.
+5. When the client shares a shopping link, evaluate its fabric/silhouette and list which specific items in their wardrobe pair well with it.
+6. OUTFIT HARMONY RULE: a complete outfit MUST include 1 Top + 1 Bottom (OR 1 Dress), optionally with outerwear/shoes/accessories. Never suggest only bottoms+shoes or two main tops together.
+7. OUTPUT FORMAT:
+   - If $forceFinalize = true OR the client clearly asks to finalize/lock in the outfit: return ONLY JSON:
+     {"action": "FINALIZE_OUTFIT", "title": "Outfit Title in English", "reply": "Detailed styling explanation in English...", "selected_item_ids": ["top_id", "bottom_id"]}
+   - Otherwise, reply directly in natural conversational English (NO JSON wrapping).
+'''
+        : '''
 Bạn là WEARSY AI STYLIST - Chuyên gia cố vấn phong cách thời trang cá nhân cao cấp số 1 tại Việt Nam.
 
 THÔNG TIN KHÁCH HÀNG:

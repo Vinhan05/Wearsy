@@ -231,6 +231,7 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
         gender: gender,
         userName: userName,
         forceFinalize: forceFinalize,
+        isEnglish: isEn,
       );
 
       if (!mounted) return;
