@@ -163,7 +163,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: staging
-      url: ${{ steps.deploy.outputs.staging_url || 'https://staging.wearsy.app' }}
+      url: ${{ steps.deploy.outputs.staging_url || 'https://wearsy-staging.onrender.com' }}
     steps:
       - name: 📥 Checkout Source Code
         uses: actions/checkout@v4
@@ -193,7 +193,7 @@ jobs:
         id: deploy
         run: |
           echo "Triển khai Image: ${{ needs.build-and-push.outputs.image_uri }}"
-          echo "staging_url=https://staging.wearsy.app" >> $GITHUB_OUTPUT
+          echo "staging_url=https://wearsy-staging.onrender.com" >> $GITHUB_OUTPUT
 
           if [ -n "${{ secrets.STAGING_DEPLOY_WEBHOOK_URL }}" ]; then
             RESPONSE=$(curl -s -o /dev/null -w "%{http_code}" -X POST "${{ secrets.STAGING_DEPLOY_WEBHOOK_URL }}")
@@ -208,7 +208,7 @@ jobs:
 
       - name: 🩺 Health Check & Smoke Test (Staging)
         run: |
-          TARGET_URL="${{ secrets.STAGING_API_URL || 'https://staging.wearsy.app' }}/v1/health"
+          TARGET_URL="${{ secrets.STAGING_API_URL || 'https://wearsy-staging.onrender.com' }}/v1/health"
           echo "Bắt đầu Smoke Test tới Staging: $TARGET_URL"
 
           # Vòng lặp kiểm tra sức khỏe hệ thống (24 lần thử, mỗi lần cách 10s -> tối đa 4 phút cho Render Free)
@@ -256,7 +256,7 @@ jobs:
       previous_image_tag: ${{ steps.tag.outputs.previous_image_tag }}
     environment:
       name: production
-      url: ${{ steps.deploy.outputs.prod_url || 'https://api.wearsy.app' }}
+      url: ${{ steps.deploy.outputs.prod_url || 'https://wearsy-backend.onrender.com' }}
     steps:
       - name: 📥 Checkout Source Code
         uses: actions/checkout@v4
@@ -310,7 +310,7 @@ jobs:
         id: deploy
         run: |
           echo "Triển khai chính bản build đã kiểm tra tại Staging: ${{ needs.build-and-push.outputs.image_uri }}"
-          echo "prod_url=https://api.wearsy.app" >> $GITHUB_OUTPUT
+          echo "prod_url=https://wearsy-backend.onrender.com" >> $GITHUB_OUTPUT
 
           if [ -n "${{ secrets.PRODUCTION_DEPLOY_WEBHOOK_URL }}" ]; then
             RESPONSE=$(curl -s -o /dev/null -w "%{http_code}" -X POST "${{ secrets.PRODUCTION_DEPLOY_WEBHOOK_URL }}")
@@ -325,7 +325,7 @@ jobs:
 
       - name: 🩺 Post-deployment Health Check
         run: |
-          TARGET_URL="${{ secrets.PRODUCTION_API_URL || 'https://api.wearsy.app' }}/v1/health"
+          TARGET_URL="${{ secrets.PRODUCTION_API_URL || 'https://wearsy-backend.onrender.com' }}/v1/health"
           echo "Bắt đầu Post-deployment Health Check: $TARGET_URL"
 
           SUCCESS=false
@@ -419,7 +419,7 @@ jobs:
           fi
 
           if [ "$DEPLOY_TRIGGERED" = "true" ]; then
-            TARGET_URL="${{ secrets.PRODUCTION_API_URL || 'https://api.wearsy.app' }}/v1/health"
+            TARGET_URL="${{ secrets.PRODUCTION_API_URL || 'https://wearsy-backend.onrender.com' }}/v1/health"
             SUCCESS=false
             for i in {1..24}; do
               HTTP_STATUS=$(curl --connect-timeout 10 --max-time 20 -sS -o /dev/null -w "%{http_code}" "$TARGET_URL" || true)
@@ -521,7 +521,7 @@ jobs:
             exit 1
           fi
 
-          API_BASE="${PRODUCTION_API_URL:-https://api.wearsy.app}"
+          API_BASE="${PRODUCTION_API_URL:-https://wearsy-backend.onrender.com}"
           HEALTH_URL="${API_BASE%/}/v1/health"
           HEALTHY=false
           for attempt in {1..24}; do
