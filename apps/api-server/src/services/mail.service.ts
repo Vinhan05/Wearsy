@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import axios from 'axios';
 import * as nodemailer from 'nodemailer';
 import type SMTPTransport from 'nodemailer/lib/smtp-transport';
 
@@ -46,7 +47,21 @@ export class MailService {
     return nodemailer.createTransport(options as nodemailer.TransportOptions);
   }
 
+  private parseSenderName(fromHeader: string): string {
+    const match = fromHeader.match(/^(.*?)\s*<[^>]+>\s*$/);
+    if (match) {
+      const cleaned = match[1].trim().replace(/^["']|["']$/g, '');
+      if (cleaned) return cleaned;
+    }
+    return 'WEARSY Support';
+  }
+
   private initTransporter() {
+    const scriptUrl = this.getEnv('GMAIL_SCRIPT_URL');
+    if (scriptUrl) {
+      this.logger.log('Gmail HTTPS Bridge (Apps Script) configured.');
+    }
+
     const host =
       this.getEnv('MAIL_HOST') || this.getEnv('SMTP_HOST') || 'smtp.gmail.com';
 
@@ -72,15 +87,19 @@ export class MailService {
     if (user && pass) {
       this.smtpConfig = { host, port, user, pass };
       this.transporter = this.createSmtpTransport(host, port, user, pass);
-      this.logger.log(
-        `Gmail SMTP Mailer initialized for host: ${host}, port: ${port}, user: ${user}`,
-      );
+      if (!scriptUrl) {
+        this.logger.log(
+          `Gmail SMTP Mailer initialized for host: ${host}, port: ${port}, user: ${user}`,
+        );
+      }
     } else {
       this.smtpConfig = null;
       this.transporter = null;
-      this.logger.warn(
-        'MAIL_USER (hoặc SMTP_USER) / MAIL_PASS (hoặc SMTP_PASS) chưa được cấu hình. Email sẽ không thể gửi đi.',
-      );
+      if (!scriptUrl) {
+        this.logger.warn(
+          'GMAIL_SCRIPT_URL hoặc MAIL_USER/MAIL_PASS chưa được cấu hình. Email sẽ không thể gửi đi.',
+        );
+      }
     }
   }
 
@@ -89,21 +108,12 @@ export class MailService {
     otp: string,
     userName?: string,
   ): Promise<{ success: boolean; message?: string }> {
-    if (!this.transporter || !this.smtpConfig) {
-      this.initTransporter();
-      if (!this.transporter || !this.smtpConfig) {
-        return {
-          success: false,
-          message:
-            'Server chưa được cấu hình thông tin Gmail SMTP (MAIL_USER / MAIL_PASS).',
-        };
-      }
-    }
-
     const from =
       this.getEnv('MAIL_FROM') ||
       this.getEnv('SMTP_FROM') ||
-      `WEARSY Support <${this.smtpConfig.user}>`;
+      (this.smtpConfig?.user
+        ? `WEARSY Support <${this.smtpConfig.user}>`
+        : 'WEARSY Support <wearsycontacts@gmail.com>');
 
     const displayName = userName || 'Bạn';
 
@@ -159,6 +169,80 @@ export class MailService {
 </body>
 </html>
 `;
+
+    // 1. Gmail HTTPS Bridge (Google Apps Script Web App - port 443, works on Render Free)
+    const scriptUrl = this.getEnv('GMAIL_SCRIPT_URL');
+    if (scriptUrl) {
+      const scriptSecret = this.getEnv('GMAIL_SCRIPT_SECRET');
+      try {
+        const response = await axios.post(
+          scriptUrl,
+          {
+            secret: scriptSecret,
+            to: toEmail,
+            subject: 'WEARSY Verification Code',
+            html,
+            name: this.parseSenderName(from),
+          },
+          {
+            headers: { 'content-type': 'application/json' },
+            timeout: 15000,
+            maxRedirects: 5,
+          },
+        );
+        let parsed: { success?: boolean; error?: string } | null = null;
+        if (typeof response.data === 'string') {
+          try {
+            parsed = JSON.parse(response.data) as {
+              success?: boolean;
+              error?: string;
+            };
+          } catch {
+            parsed = null;
+          }
+        } else if (response.data && typeof response.data === 'object') {
+          parsed = response.data as { success?: boolean; error?: string };
+        }
+
+        if (parsed?.success === true) {
+          this.logger.log(
+            `OTP email sent successfully to ${toEmail} via Gmail HTTPS Bridge.`,
+          );
+          return { success: true };
+        }
+
+        const errDetail =
+          parsed?.error || 'Unexpected response from Gmail Apps Script';
+        this.logger.error(
+          `Failed to send email to ${toEmail} via Gmail HTTPS Bridge: ${errDetail}`,
+        );
+        return {
+          success: false,
+          message: `Lỗi dịch vụ gửi mail Gmail HTTPS: ${errDetail}`,
+        };
+      } catch (error: unknown) {
+        const detail = error instanceof Error ? error.message : String(error);
+        this.logger.error(
+          `Failed to send email to ${toEmail} via Gmail HTTPS Bridge: ${detail}`,
+        );
+        return {
+          success: false,
+          message: `Lỗi dịch vụ gửi mail Gmail HTTPS: ${detail}`,
+        };
+      }
+    }
+
+    // 2. Gmail SMTP (nodemailer) fallback for local dev or hosts allowing SMTP 587/465
+    if (!this.transporter || !this.smtpConfig) {
+      this.initTransporter();
+      if (!this.transporter || !this.smtpConfig) {
+        return {
+          success: false,
+          message:
+            'Server chưa được cấu hình GMAIL_SCRIPT_URL hoặc Gmail SMTP (MAIL_USER / MAIL_PASS).',
+        };
+      }
+    }
 
     const mailOptions = {
       from,

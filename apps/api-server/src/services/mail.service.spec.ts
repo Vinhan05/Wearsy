@@ -1,10 +1,12 @@
 import { ConfigService } from '@nestjs/config';
+import axios from 'axios';
 import * as nodemailer from 'nodemailer';
 import { MailService } from './mail.service';
 
+jest.mock('axios');
 jest.mock('nodemailer');
 
-describe('MailService (Gmail SMTP)', () => {
+describe('MailService (Gmail HTTPS & SMTP)', () => {
   const originalEnv = process.env;
 
   const createConfigService = (overrides: Record<string, string>) =>
@@ -15,6 +17,8 @@ describe('MailService (Gmail SMTP)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     process.env = { ...originalEnv };
+    delete process.env.GMAIL_SCRIPT_URL;
+    delete process.env.GMAIL_SCRIPT_SECRET;
     delete process.env.MAIL_HOST;
     delete process.env.MAIL_PORT;
     delete process.env.MAIL_USER;
@@ -29,6 +33,66 @@ describe('MailService (Gmail SMTP)', () => {
 
   afterAll(() => {
     process.env = originalEnv;
+  });
+
+  it('sends OTP email via Gmail Apps Script HTTPS when GMAIL_SCRIPT_URL is configured', async () => {
+    const postSpy = jest
+      .spyOn(axios, 'post')
+      .mockResolvedValue({ data: { success: true } });
+
+    const service = new MailService(
+      createConfigService({
+        GMAIL_SCRIPT_URL: 'https://script.google.com/macros/s/demo/exec',
+        GMAIL_SCRIPT_SECRET: 'super-secret',
+        MAIL_FROM: 'WEARSY Support <wearsycontacts@gmail.com>',
+      }),
+    );
+
+    const result = await service.sendOtpEmail(
+      'user@example.com',
+      '987654',
+      'Tester',
+    );
+
+    expect(result).toEqual({ success: true });
+    expect(postSpy).toHaveBeenCalledWith(
+      'https://script.google.com/macros/s/demo/exec',
+      expect.objectContaining({
+        secret: 'super-secret',
+        to: 'user@example.com',
+        subject: 'WEARSY Verification Code',
+        html: expect.stringContaining('987654'),
+        name: 'WEARSY Support',
+      }),
+      expect.objectContaining({
+        headers: { 'content-type': 'application/json' },
+        timeout: 15000,
+        maxRedirects: 5,
+      }),
+    );
+  });
+
+  it('returns clear error when Gmail Apps Script responds with failure', async () => {
+    jest.spyOn(axios, 'post').mockResolvedValue({
+      data: JSON.stringify({ success: false, error: 'Unauthorized' }),
+    });
+
+    const service = new MailService(
+      createConfigService({
+        GMAIL_SCRIPT_URL: 'https://script.google.com/macros/s/demo/exec',
+        GMAIL_SCRIPT_SECRET: 'wrong-secret',
+      }),
+    );
+
+    const result = await service.sendOtpEmail(
+      'user@example.com',
+      '123123',
+      'Tester',
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.message).toContain('Gmail HTTPS');
+    expect(result.message).toContain('Unauthorized');
   });
 
   it('sends OTP email via Gmail SMTP port 587 with IPv4 and timeouts', async () => {
