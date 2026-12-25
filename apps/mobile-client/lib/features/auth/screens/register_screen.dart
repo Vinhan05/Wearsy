@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:wearsy_mobile/core/theme/app_fonts.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:provider/provider.dart';
+import '../../../core/localization/language_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/security_utils.dart';
@@ -42,12 +43,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   void _handleRegister() async {
+    final isEn =
+        Provider.of<LanguageProvider>(context, listen: false).isEnglish;
     if (!_formKey.currentState!.validate()) return;
     if (!_consentAccepted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text(
-            'Bạn cần đồng ý xử lý dữ liệu cá nhân trước khi đăng ký.',
+          content: Text(
+            isEn
+                ? 'Please agree to personal data processing before registering.'
+                : 'Bạn cần đồng ý xử lý dữ liệu cá nhân trước khi đăng ký.',
           ),
           backgroundColor: AppTheme.accentColor,
         ),
@@ -67,8 +72,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(result.errorMessage ?? 'Không thể gửi mã OTP tới email.'),
+          content: Text(
+            result.errorMessage ??
+                (isEn
+                    ? 'Unable to send OTP code to email.'
+                    : 'Không thể gửi mã OTP tới email.'),
+          ),
           backgroundColor: AppTheme.accentColor,
         ),
       );
@@ -76,6 +85,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   void _showOtpModal(String email) {
+    final isEn =
+        Provider.of<LanguageProvider>(context, listen: false).isEnglish;
     final otpControllers = List.generate(6, (_) => TextEditingController());
     final focusNodes = List.generate(6, (_) => FocusNode());
     bool isVerifying = false;
@@ -92,7 +103,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               final otpCode = otpControllers.map((c) => c.text).join();
               if (otpCode.length < 6) {
                 setModalState(() {
-                  otpError = 'Vui lòng nhập đủ 6 chữ số OTP';
+                  otpError = isEn
+                      ? 'Please enter all 6 OTP digits'
+                      : 'Vui lòng nhập đủ 6 chữ số OTP';
                 });
                 return;
               }
@@ -111,7 +124,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 setModalState(() {
                   isVerifying = false;
                   otpError = authProvider.errorMessage ??
-                      'Mã OTP không chính xác hoặc đã hết hạn. Vui lòng kiểm tra lại email.';
+                      (isEn
+                          ? 'Invalid or expired OTP code. Please check your email.'
+                          : 'Mã OTP không chính xác hoặc đã hết hạn. Vui lòng kiểm tra lại email.');
                 });
                 return;
               }
@@ -140,8 +155,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: const Text(
-                        'Xác thực OTP & Đăng ký tài khoản thành công!'),
+                    content: Text(
+                      isEn
+                          ? 'OTP verified & account registered successfully!'
+                          : 'Xác thực OTP & Đăng ký tài khoản thành công!',
+                    ),
                     backgroundColor: AppTheme.primaryColor,
                   ),
                 );
@@ -211,7 +229,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Xác thực mã OTP Email',
+                                isEn
+                                    ? 'Email OTP Verification'
+                                    : 'Xác thực mã OTP Email',
                                 style: AppFonts.outfit(
                                   fontSize: 20,
                                   fontWeight: FontWeight.bold,
@@ -220,7 +240,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Mã 6 chữ số đã được gửi đến:',
+                                isEn
+                                    ? 'A 6-digit code has been sent to:'
+                                    : 'Mã 6 chữ số đã được gửi đến:',
                                 style: AppFonts.inter(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,
@@ -268,7 +290,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'Mã OTP 6 số đã được gửi qua Gmail thật tới hộp thư của bạn. Vui lòng kiểm tra Hộp thư đến (hoặc thư mục Spam).',
+                              isEn
+                                  ? 'A 6-digit OTP code has been sent via Gmail to your inbox. Please check your Inbox (or Spam folder).'
+                                  : 'Mã OTP 6 số đã được gửi qua Gmail thật tới hộp thư của bạn. Vui lòng kiểm tra Hộp thư đến (hoặc thư mục Spam).',
                               style: AppFonts.inter(
                                 color: const Color(0xFF1E293B),
                                 fontSize: 12.5,
@@ -359,7 +383,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ? const SpinKitThreeBounce(
                                   color: Colors.white, size: 20)
                               : Text(
-                                  'XÁC NHẬN OTP & ĐĂNG KÝ',
+                                  isEn
+                                      ? 'VERIFY OTP & REGISTER'
+                                      : 'XÁC NHẬN OTP & ĐĂNG KÝ',
                                   style: AppFonts.outfit(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 15,
@@ -382,8 +408,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           if (res.success) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: const Text(
-                                    'Đã gửi lại mã OTP mới tới email của bạn!'),
+                                content: Text(
+                                  isEn
+                                      ? 'A new OTP code has been sent to your email!'
+                                      : 'Đã gửi lại mã OTP mới tới email của bạn!',
+                                ),
                                 backgroundColor: AppTheme.primaryColor,
                               ),
                             );
@@ -391,7 +420,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                    res.errorMessage ?? 'Gửi lại thất bại.'),
+                                  res.errorMessage ??
+                                      (isEn
+                                          ? 'Failed to resend OTP.'
+                                          : 'Gửi lại thất bại.'),
+                                ),
                                 backgroundColor: AppTheme.accentColor,
                               ),
                             );
@@ -400,7 +433,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         icon: const Icon(Icons.refresh_rounded,
                             size: 16, color: Color(0xFF2563EB)),
                         label: Text(
-                          'Chưa nhận được? Gửi lại mã OTP',
+                          isEn
+                              ? "Didn't receive it? Resend OTP"
+                              : 'Chưa nhận được? Gửi lại mã OTP',
                           style: AppFonts.inter(
                             color: const Color(0xFF2563EB),
                             fontSize: 13,
@@ -421,9 +456,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   void _handleGoogleLogin() async {
+    final isEn =
+        Provider.of<LanguageProvider>(context, listen: false).isEnglish;
     final consent = await showPrivacyConsentDialog(
       context,
-      title: 'Đồng ý khi sử dụng Google',
+      title: isEn ? 'Google Sign-In Consent' : 'Đồng ý khi sử dụng Google',
     );
     if (consent == null || !mounted) return;
 
@@ -437,7 +474,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       Navigator.pop(context); // return to main screen
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Đăng ký / Đăng nhập thành công bằng Google!'),
+          content: Text(
+            isEn
+                ? 'Signed up / logged in successfully with Google!'
+                : 'Đăng ký / Đăng nhập thành công bằng Google!',
+          ),
           backgroundColor: AppTheme.primaryColor,
         ),
       );
@@ -447,6 +488,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     Provider.of<ThemeProvider>(context); // Listen to Theme changes
+    final isEn = Provider.of<LanguageProvider>(context).isEnglish;
     final authProvider = Provider.of<AuthProvider>(context);
 
     return Scaffold(
@@ -516,7 +558,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Trợ lý Thời trang & Tủ đồ Thông minh AI',
+                    isEn
+                        ? 'AI Fashion Assistant & Smart Wardrobe'
+                        : 'Trợ lý Thời trang & Tủ đồ Thông minh AI',
                     style: AppFonts.inter(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
@@ -548,7 +592,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         children: [
                           // Full Name Field
                           Text(
-                            'Họ và Tên',
+                            isEn ? 'Full Name' : 'Họ và Tên',
                             style: AppFonts.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -560,7 +604,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             controller: _nameController,
                             style: TextStyle(color: AppTheme.darkTextPrimary),
                             decoration: InputDecoration(
-                              hintText: 'Nguyễn Văn A',
+                              hintText: isEn ? 'John Doe' : 'Nguyễn Văn A',
                               fillColor: const Color(0xFFF7F5FC),
                               filled: true,
                               border: OutlineInputBorder(
@@ -575,7 +619,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             validator: (value) {
                               if (value == null || value.trim().isEmpty) {
-                                return 'Vui lòng nhập họ và tên';
+                                return isEn
+                                    ? 'Please enter your full name'
+                                    : 'Vui lòng nhập họ và tên';
                               }
                               return null;
                             },
@@ -617,7 +663,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                           // Password Field
                           Text(
-                            'Mật khẩu',
+                            isEn ? 'Password' : 'Mật khẩu',
                             style: AppFonts.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -665,7 +711,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                           // Confirm Password Field
                           Text(
-                            'Nhập lại mật khẩu',
+                            isEn ? 'Confirm Password' : 'Nhập lại mật khẩu',
                             style: AppFonts.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -709,10 +755,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             validator: (value) {
                               if (value == null || value.isEmpty) {
-                                return 'Vui lòng xác nhận mật khẩu';
+                                return isEn
+                                    ? 'Please confirm your password'
+                                    : 'Vui lòng xác nhận mật khẩu';
                               }
                               if (value != _passwordController.text) {
-                                return 'Mật khẩu xác nhận không trùng khớp';
+                                return isEn
+                                    ? 'Passwords do not match'
+                                    : 'Mật khẩu xác nhận không trùng khớp';
                               }
                               return null;
                             },
@@ -730,7 +780,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               });
                             },
                             title: Text(
-                              'Tôi đồng ý cho WEARSY thu thập và xử lý dữ liệu cá nhân (tên, email, ảnh trang phục) để cung cấp tủ đồ số và gợi ý phối đồ AI theo Chính sách bảo mật.',
+                              isEn
+                                  ? 'I agree for WEARSY to collect and process my personal data (name, email, clothing images) to provide the digital wardrobe and AI outfit recommendations under the Privacy Policy.'
+                                  : 'Tôi đồng ý cho WEARSY thu thập và xử lý dữ liệu cá nhân (tên, email, ảnh trang phục) để cung cấp tủ đồ số và gợi ý phối đồ AI theo Chính sách bảo mật.',
                               style: AppFonts.inter(
                                 fontSize: 12.5,
                                 color: AppTheme.darkTextPrimary,
@@ -749,7 +801,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               });
                             },
                             title: Text(
-                              'Tôi đồng ý tùy chọn cho phép phân tích hành vi nhằm cải thiện trải nghiệm (không bắt buộc).',
+                              isEn
+                                  ? 'I optionally agree to allow usage analytics to improve my experience (not required).'
+                                  : 'Tôi đồng ý tùy chọn cho phép phân tích hành vi nhằm cải thiện trải nghiệm (không bắt buộc).',
                               style: AppFonts.inter(
                                 fontSize: 12.5,
                                 color: AppTheme.darkTextSecondary,
@@ -768,11 +822,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     padding: const EdgeInsets.all(20),
                                     child: SingleChildScrollView(
                                       child: Text(
-                                        'Chính sách bảo mật WEARSY\n\n'
-                                        'WEARSY thu thập tên, email, ảnh trang phục, sở thích phong cách và dữ liệu sử dụng để cung cấp tủ đồ số và gợi ý AI.\n\n'
-                                        'Dữ liệu có thể được xử lý bởi Render, PostgreSQL (Render/Supabase), Cloudinary, Google Gemini, Google/Facebook Login và Gmail SMTP/Resend.\n\n'
-                                        'Bạn có quyền xem, chỉnh sửa, xóa, hạn chế xử lý, rút đồng ý và khiếu nại.\n\n'
-                                        'Liên hệ: wearsycontacts@gmail.com',
+                                        isEn
+                                            ? 'WEARSY Privacy Policy\n\n'
+                                                'WEARSY collects your name, email, clothing images, style preferences, and usage data to provide the digital wardrobe and AI recommendations.\n\n'
+                                                'Data may be processed by Render, PostgreSQL (Render/Supabase), Cloudinary, Google Gemini, Google/Facebook Login, and Gmail SMTP/Resend.\n\n'
+                                                'You have the right to access, edit, delete, restrict processing, withdraw consent, and lodge complaints.\n\n'
+                                                'Contact: wearsycontacts@gmail.com'
+                                            : 'Chính sách bảo mật WEARSY\n\n'
+                                                'WEARSY thu thập tên, email, ảnh trang phục, sở thích phong cách và dữ liệu sử dụng để cung cấp tủ đồ số và gợi ý AI.\n\n'
+                                                'Dữ liệu có thể được xử lý bởi Render, PostgreSQL (Render/Supabase), Cloudinary, Google Gemini, Google/Facebook Login và Gmail SMTP/Resend.\n\n'
+                                                'Bạn có quyền xem, chỉnh sửa, xóa, hạn chế xử lý, rút đồng ý và khiếu nại.\n\n'
+                                                'Liên hệ: wearsycontacts@gmail.com',
                                         style: AppFonts.inter(
                                           fontSize: 13,
                                           color: const Color(0xFF4B5563),
@@ -783,7 +843,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   ),
                                 );
                               },
-                              child: const Text('Xem Chính sách bảo mật'),
+                              child: Text(
+                                isEn
+                                    ? 'View Privacy Policy'
+                                    : 'Xem Chính sách bảo mật',
+                              ),
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -822,7 +886,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         size: 24,
                                       )
                                     : Text(
-                                        'Đăng Ký',
+                                        isEn ? 'Register' : 'Đăng Ký',
                                         style: AppFonts.outfit(
                                           fontSize: 18,
                                           fontWeight: FontWeight.bold,
@@ -845,7 +909,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 padding:
                                     const EdgeInsets.symmetric(horizontal: 16),
                                 child: Text(
-                                  'Hoặc',
+                                  isEn ? 'Or' : 'Hoặc',
                                   style: AppFonts.inter(
                                     color: AppTheme.darkTextSecondary,
                                     fontSize: 13,
@@ -905,10 +969,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     color: AppTheme.darkTextSecondary,
                                   ),
                                   children: [
-                                    const TextSpan(
-                                        text: 'Đã có tài khoản Wearsy? - '),
                                     TextSpan(
-                                      text: 'Đăng nhập ngay',
+                                      text: isEn
+                                          ? 'Already have a Wearsy account? - '
+                                          : 'Đã có tài khoản Wearsy? - ',
+                                    ),
+                                    TextSpan(
+                                      text: isEn
+                                          ? 'Log in now'
+                                          : 'Đăng nhập ngay',
                                       style: AppFonts.inter(
                                         color: AppTheme.primaryColor,
                                         fontWeight: FontWeight.bold,

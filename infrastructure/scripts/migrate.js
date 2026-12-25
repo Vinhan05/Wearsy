@@ -10,7 +10,9 @@ const fs = require('fs');
 const path = require('path');
 
 async function runMigration() {
-  const isDryRun = process.argv.includes('--dry-run') || !process.env.DB_HOST;
+  const databaseUrl = process.env.DATABASE_URL;
+  const isDryRun =
+    process.argv.includes('--dry-run') || (!databaseUrl && !process.env.DB_HOST);
   const isProduction = process.env.NODE_ENV === 'production';
   const schemaPath = path.join(__dirname, 'schema.sql');
 
@@ -18,7 +20,9 @@ async function runMigration() {
   console.log('       WEARSY SAFE DATABASE MIGRATION RUNNER        ');
   console.log('====================================================');
   console.log(`Environment : ${process.env.NODE_ENV || 'development'}`);
-  console.log(`Target Host : ${process.env.DB_HOST || '(Not configured / Dry Run)'}`);
+  console.log(
+    `Target Host : ${databaseUrl ? '(DATABASE_URL configured)' : process.env.DB_HOST || '(Not configured / Dry Run)'}`,
+  );
   console.log(`Dry Run Mode: ${isDryRun ? 'ENABLED' : 'DISABLED'}`);
   console.log(`Schema File : ${schemaPath}`);
   console.log('====================================================');
@@ -55,15 +59,29 @@ async function runMigration() {
     }
   }
 
-  const client = new Client({
-    host: process.env.DB_HOST,
-    port: parseInt(process.env.DB_PORT || '5432', 10),
-    user: process.env.DB_USERNAME,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_DATABASE,
-    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
-    connectionTimeoutMillis: 5000,
-  });
+  const client = new Client(
+    databaseUrl
+      ? {
+          connectionString: databaseUrl,
+          ssl:
+            process.env.DB_SSL === 'true'
+              ? { rejectUnauthorized: false }
+              : false,
+          connectionTimeoutMillis: 5000,
+        }
+      : {
+          host: process.env.DB_HOST,
+          port: parseInt(process.env.DB_PORT || '5432', 10),
+          user: process.env.DB_USERNAME,
+          password: process.env.DB_PASSWORD,
+          database: process.env.DB_DATABASE,
+          ssl:
+            process.env.DB_SSL === 'true'
+              ? { rejectUnauthorized: false }
+              : false,
+          connectionTimeoutMillis: 5000,
+        },
+  );
 
   try {
     console.log('📡 Đang kết nối tới PostgreSQL Database...');
