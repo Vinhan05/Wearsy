@@ -59,37 +59,37 @@ void main() {
   });
 
   group('LanguageProvider Tests', () {
-    test('Defaults to Vietnamese', () {
+    test('Defaults to English', () {
       final provider = LanguageProvider();
-      expect(provider.currentLanguage, 'vi');
-      expect(provider.isVietnamese, true);
-      expect(provider.isEnglish, false);
-      expect(provider.currentFlag, '🇻🇳');
-      expect(provider.currentShortCode, 'VI');
-      expect(provider.targetFlag, '🇬🇧');
-      expect(provider.targetShortCode, 'EN');
-    });
-
-    test('Toggles language from VI to EN and back to VI', () async {
-      final provider = LanguageProvider();
-
-      await provider.toggleLanguage();
       expect(provider.currentLanguage, 'en');
       expect(provider.isVietnamese, false);
       expect(provider.isEnglish, true);
       expect(provider.currentFlag, '🇬🇧');
       expect(provider.currentShortCode, 'EN');
+      expect(provider.targetFlag, '🇻🇳');
+      expect(provider.targetShortCode, 'VI');
+    });
+
+    test('Toggles language from EN to VI and back to EN', () async {
+      final provider = LanguageProvider();
 
       await provider.toggleLanguage();
       expect(provider.currentLanguage, 'vi');
       expect(provider.isVietnamese, true);
+      expect(provider.isEnglish, false);
       expect(provider.currentFlag, '🇻🇳');
+      expect(provider.currentShortCode, 'VI');
+
+      await provider.toggleLanguage();
+      expect(provider.currentLanguage, 'en');
+      expect(provider.isEnglish, true);
+      expect(provider.currentFlag, '🇬🇧');
     });
 
     test('setLanguage ignores invalid language codes', () async {
       final provider = LanguageProvider();
       await provider.setLanguage('invalid_code');
-      expect(provider.currentLanguage, 'vi');
+      expect(provider.currentLanguage, 'en');
     });
   });
 
@@ -115,25 +115,25 @@ void main() {
         ),
       );
 
-      // Initially displays VI and Vietnam flag
-      expect(find.text('VI'), findsOneWidget);
-      expect(find.text('🇻🇳'), findsOneWidget);
+      // Initially displays EN and UK flag
+      expect(find.text('EN'), findsOneWidget);
+      expect(find.text('🇬🇧'), findsOneWidget);
 
       // Tap button to switch language
       await tester.tap(find.byType(LanguageToggleButton));
       await tester.pumpAndSettle();
 
-      // Now displays EN and UK flag
-      expect(find.text('EN'), findsOneWidget);
-      expect(find.text('🇬🇧'), findsOneWidget);
+      // Now displays VI and Vietnam flag
+      expect(find.text('VI'), findsOneWidget);
+      expect(find.text('🇻🇳'), findsOneWidget);
 
       // Tap button again to switch back
       await tester.tap(find.byType(LanguageToggleButton));
       await tester.pumpAndSettle();
 
-      // Back to VI
-      expect(find.text('VI'), findsOneWidget);
-      expect(find.text('🇻🇳'), findsOneWidget);
+      // Back to EN
+      expect(find.text('EN'), findsOneWidget);
+      expect(find.text('🇬🇧'), findsOneWidget);
     });
 
     testWidgets('Renders card style in Profile/Settings',
@@ -154,14 +154,14 @@ void main() {
         ),
       );
 
-      expect(find.text('Ngôn ngữ ứng dụng'), findsOneWidget);
-      expect(find.text('Tiếng Việt (Mặc định)'), findsOneWidget);
+      expect(find.text('App Language'), findsOneWidget);
+      expect(find.text('English (US)'), findsOneWidget);
 
       await tester.tap(find.byType(LanguageToggleButton));
       await tester.pumpAndSettle();
 
-      expect(find.text('App Language'), findsOneWidget);
-      expect(find.text('English (US)'), findsOneWidget);
+      expect(find.text('Ngôn ngữ ứng dụng'), findsOneWidget);
+      expect(find.text('Tiếng Việt (Mặc định)'), findsOneWidget);
     });
   });
 }

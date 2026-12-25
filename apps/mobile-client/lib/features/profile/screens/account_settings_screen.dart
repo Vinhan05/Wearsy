@@ -269,14 +269,6 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen>
           langProvider.isVietnamese ? 'Cài Đặt Tài Khoản' : 'Account Settings',
           style: AppFonts.outfit(fontWeight: FontWeight.bold),
         ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 12.0),
-            child: Center(
-              child: LanguageToggleButton(style: LanguageToggleStyle.compact),
-            ),
-          ),
-        ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: AppTheme.primaryLight,

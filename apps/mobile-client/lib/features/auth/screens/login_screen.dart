@@ -6,6 +6,7 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:flutter_windowmanager_plus/flutter_windowmanager_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/localization/localization.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/security_utils.dart';
@@ -148,10 +149,13 @@ class _LoginScreenState extends State<LoginScreen> {
     if (success) {
       await _resetLockout();
       if (!mounted) return;
+      final isEn =
+          Provider.of<LanguageProvider>(context, listen: false).isEnglish;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              const Text('Đăng nhập thành công! Chào mừng bạn đến với WEARSY.'),
+          content: Text(isEn
+              ? 'Login successful! Welcome to WEARSY.'
+              : 'Đăng nhập thành công! Chào mừng bạn đến với WEARSY.'),
           backgroundColor: AppTheme.primaryColor,
         ),
       );
@@ -168,13 +172,16 @@ class _LoginScreenState extends State<LoginScreen> {
       } catch (_) {}
 
       if (!mounted) return;
+      final isEn =
+          Provider.of<LanguageProvider>(context, listen: false).isEnglish;
 
       if (_failedAttempts == 5) {
         _startLockout(60); // Khóa 1 phút khi sai 5 lần liên tiếp
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text(
-                'Bạn đã nhập sai 5 lần liên tiếp. Nút đăng nhập tạm khóa trong 1 phút.'),
+            content: Text(isEn
+                ? 'Too many failed attempts (5). Login is locked for 1 minute.'
+                : 'Bạn đã nhập sai 5 lần liên tiếp. Nút đăng nhập tạm khóa trong 1 phút.'),
             backgroundColor: AppTheme.accentColor,
             duration: const Duration(seconds: 4),
           ),
@@ -183,8 +190,9 @@ class _LoginScreenState extends State<LoginScreen> {
         _startLockout(300); // Khóa 5 phút khi sai thêm 5 lần (tổng 10 lần)
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text(
-                'Bạn đã nhập sai 10 lần liên tiếp. Nút đăng nhập tạm khóa trong 5 phút.'),
+            content: Text(isEn
+                ? 'Too many failed attempts (10). Login is locked for 5 minutes.'
+                : 'Bạn đã nhập sai 10 lần liên tiếp. Nút đăng nhập tạm khóa trong 5 phút.'),
             backgroundColor: AppTheme.accentColor,
             duration: const Duration(seconds: 5),
           ),
@@ -201,9 +209,11 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _handleGoogleLogin() async {
+    final isEn =
+        Provider.of<LanguageProvider>(context, listen: false).isEnglish;
     final consent = await showPrivacyConsentDialog(
       context,
-      title: 'Đồng ý khi sử dụng Google',
+      title: isEn ? 'Google Sign-In Consent' : 'Đồng ý khi sử dụng Google',
     );
     if (consent == null || !mounted) return;
 
@@ -214,10 +224,12 @@ class _LoginScreenState extends State<LoginScreen> {
     );
     if (!mounted) return;
     if (success) {
-      final name = authProvider.user?.fullName ?? 'bạn';
+      final name = authProvider.user?.fullName ?? (isEn ? 'there' : 'bạn');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Đăng nhập thành công! Chào mừng $name.'),
+          content: Text(isEn
+              ? 'Login successful! Welcome $name.'
+              : 'Đăng nhập thành công! Chào mừng $name.'),
           backgroundColor: AppTheme.primaryColor,
         ),
       );
@@ -227,11 +239,12 @@ class _LoginScreenState extends State<LoginScreen> {
         (route) => false,
       );
     } else {
-      final msg = authProvider.errorMessage ?? 'Đăng nhập Google thất bại.';
+      final msg = authProvider.errorMessage ??
+          (isEn ? 'Google Sign-In failed.' : 'Đăng nhập Google thất bại.');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(msg),
-          backgroundColor: msg.contains('đã bị hủy')
+          backgroundColor: msg.contains('đã bị hủy') || msg.contains('cancelled')
               ? const Color(0xFF6B7280)
               : Colors.redAccent,
         ),
@@ -242,6 +255,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     Provider.of<ThemeProvider>(context); // Listen to Theme changes
+    final isEn = Provider.of<LanguageProvider>(context).isEnglish;
     final authProvider = Provider.of<AuthProvider>(context);
     final isTheme2 = AppTheme.current.id == 'theme_2';
 
@@ -254,11 +268,13 @@ class _LoginScreenState extends State<LoginScreen> {
           color: AppTheme.lightBackground,
         ),
         child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-              child: Column(
+          child: Stack(
+            children: [
+              Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 24.0, vertical: 16.0),
+                  child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   // Logo Badge
@@ -302,7 +318,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Subtitle
                   Text(
-                    'Trợ lý Thời trang & Tủ đồ Thông minh AI',
+                    isEn
+                        ? 'AI Fashion Assistant & Smart Wardrobe'
+                        : 'Trợ lý Thời trang & Tủ đồ Thông minh AI',
                     style: AppFonts.inter(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
@@ -350,7 +368,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             keyboardType: TextInputType.emailAddress,
                             style: TextStyle(color: AppTheme.darkTextPrimary),
                             decoration: InputDecoration(
-                              hintText: 'Nhập email của bạn',
+                              hintText: isEn
+                                  ? 'Enter your email'
+                                  : 'Nhập email của bạn',
                               hintStyle: TextStyle(
                                   color: AppTheme.darkTextSecondary
                                       .withOpacity(0.5)),
@@ -407,7 +427,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                           // Password Field Label
                           Text(
-                            'Mật khẩu',
+                            isEn ? 'Password' : 'Mật khẩu',
                             style: AppFonts.inter(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
@@ -420,7 +440,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             obscureText: _obscurePassword,
                             style: TextStyle(color: AppTheme.darkTextPrimary),
                             decoration: InputDecoration(
-                              hintText: 'Nhập mật khẩu',
+                              hintText: isEn
+                                  ? 'Enter your password'
+                                  : 'Nhập mật khẩu',
                               hintStyle: TextStyle(
                                   color: AppTheme.darkTextSecondary
                                       .withOpacity(0.5)),
@@ -520,7 +542,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                             )
                                           : isLocked
                                               ? Text(
-                                                  'THỬ LẠI SAU ${_formatDuration(_lockoutSecondsRemaining)}',
+                                                  isEn
+                                                      ? 'RETRY IN ${_formatDuration(_lockoutSecondsRemaining)}'
+                                                      : 'THỬ LẠI SAU ${_formatDuration(_lockoutSecondsRemaining)}',
                                                   style: AppFonts.outfit(
                                                     fontSize: 16,
                                                     fontWeight: FontWeight.bold,
@@ -528,7 +552,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                                   ),
                                                 )
                                               : Text(
-                                                  'Đăng Nhập',
+                                                  isEn ? 'Log In' : 'Đăng Nhập',
                                                   style: AppFonts.inter(
                                                     fontSize: 18,
                                                     fontWeight: FontWeight.w700,
@@ -547,7 +571,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           // Divider
                           Center(
                             child: Text(
-                              'Hoặc',
+                              isEn ? 'Or' : 'Hoặc',
                               style: AppFonts.inter(
                                 color:
                                     AppTheme.darkTextSecondary.withOpacity(0.7),
@@ -604,10 +628,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                         .withOpacity(0.8),
                                   ),
                                   children: [
-                                    const TextSpan(
-                                        text: 'Chưa có tài khoản Wearsy? - '),
                                     TextSpan(
-                                      text: 'Đăng ký ngay',
+                                        text: isEn
+                                            ? "Don't have a Wearsy account? - "
+                                            : 'Chưa có tài khoản Wearsy? - '),
+                                    TextSpan(
+                                      text: isEn
+                                          ? 'Register now'
+                                          : 'Đăng ký ngay',
                                       style: AppFonts.inter(
                                         color: AppTheme.primaryColor,
                                         fontWeight: FontWeight.w600,
@@ -625,6 +653,89 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
             ),
+          ),
+              Positioned(
+                top: 10,
+                right: 16,
+                child: _buildLanguageSwitcher(context, isEn),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLanguageSwitcher(BuildContext context, bool isEn) {
+    final langProvider = Provider.of<LanguageProvider>(context, listen: false);
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: AppTheme.primaryColor.withOpacity(0.12),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.primaryColor.withOpacity(0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 6, right: 4),
+            child: Icon(
+              Icons.language_rounded,
+              size: 14,
+              color: AppTheme.darkTextSecondary.withOpacity(0.7),
+            ),
+          ),
+          _buildLangOption(
+            label: 'EN',
+            selected: isEn,
+            onTap: () => langProvider.setLanguage(AppTranslations.en),
+          ),
+          const SizedBox(width: 2),
+          _buildLangOption(
+            label: 'VI',
+            selected: !isEn,
+            onTap: () => langProvider.setLanguage(AppTranslations.vi),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLangOption({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? AppTheme.primaryColor : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          style: AppFonts.outfit(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.4,
+            color: selected
+                ? Colors.white
+                : AppTheme.darkTextSecondary.withOpacity(0.8),
           ),
         ),
       ),

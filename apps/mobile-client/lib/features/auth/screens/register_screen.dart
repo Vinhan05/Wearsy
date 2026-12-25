@@ -770,9 +770,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       child: Text(
                                         'Chính sách bảo mật WEARSY\n\n'
                                         'WEARSY thu thập tên, email, ảnh trang phục, sở thích phong cách và dữ liệu sử dụng để cung cấp tủ đồ số và gợi ý AI.\n\n'
-                                        'Dữ liệu có thể được xử lý bởi Render, Supabase, Cloudinary, Google Gemini, Google/Facebook Login và Gmail SMTP.\n\n'
+                                        'Dữ liệu có thể được xử lý bởi Render, PostgreSQL (Render/Supabase), Cloudinary, Google Gemini, Google/Facebook Login và Gmail SMTP/Resend.\n\n'
                                         'Bạn có quyền xem, chỉnh sửa, xóa, hạn chế xử lý, rút đồng ý và khiếu nại.\n\n'
-                                        'Liên hệ: privacy@wearsy.app',
+                                        'Liên hệ: wearsycontacts@gmail.com',
                                         style: AppFonts.inter(
                                           fontSize: 13,
                                           color: const Color(0xFF4B5563),

@@ -1839,7 +1839,7 @@ class _WardrobeCardState extends State<_WardrobeCard> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${TagLocalization.getLocalizedTag(item.category.displayName, isEn)} • ${item.brand.isNotEmpty ? item.brand : 'Cotton'}',
+                        '${TagLocalization.getCategoryName(item.category, isEn)} • ${item.brand.isNotEmpty ? item.brand : 'Cotton'}',
                         style: AppFonts.inter(
                           fontSize: 11,
                           color: const Color(0xFF6B7280),
@@ -1897,6 +1897,7 @@ class _WardrobeCardState extends State<_WardrobeCard> {
 
   Widget _buildItemImage(
       BuildContext context, WardrobeItemModel item, bool isNetworkImage) {
+    final isEn = Provider.of<LanguageProvider>(context, listen: false).isEnglish;
     if (item.imageUrl.startsWith('assets/')) {
       return Image.asset(
         item.imageUrl,
@@ -1911,18 +1912,18 @@ class _WardrobeCardState extends State<_WardrobeCard> {
             width: double.infinity,
             height: double.infinity,
             fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => _buildFallbackCard(item),
+            errorBuilder: (_, __, ___) => _buildFallbackCard(item, isEn),
           )
         : Image.file(
             File(item.imageUrl),
             width: double.infinity,
             height: double.infinity,
             fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => _buildFallbackCard(item),
+            errorBuilder: (_, __, ___) => _buildFallbackCard(item, isEn),
           );
   }
 
-  Widget _buildFallbackCard(WardrobeItemModel item) {
+  Widget _buildFallbackCard(WardrobeItemModel item, bool isEn) {
     final fallbackUrl = WardrobeItemModel.sanitizeImageUrl(
       '',
       name: item.name,
@@ -1933,11 +1934,11 @@ class _WardrobeCardState extends State<_WardrobeCard> {
       width: double.infinity,
       height: double.infinity,
       fit: BoxFit.contain,
-      errorBuilder: (_, __, ___) => _buildCategoryPlaceholder(item),
+      errorBuilder: (_, __, ___) => _buildCategoryPlaceholder(item, isEn),
     );
   }
 
-  Widget _buildCategoryPlaceholder(WardrobeItemModel item) {
+  Widget _buildCategoryPlaceholder(WardrobeItemModel item, bool isEn) {
     return Container(
       alignment: Alignment.center,
       child: Column(
@@ -1946,7 +1947,7 @@ class _WardrobeCardState extends State<_WardrobeCard> {
           Text(item.category.icon, style: const TextStyle(fontSize: 32)),
           const SizedBox(height: 6),
           Text(
-            item.category.displayName,
+            TagLocalization.getCategoryName(item.category, isEn),
             style: AppFonts.inter(
               fontSize: 12,
               fontWeight: FontWeight.w600,

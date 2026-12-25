@@ -19,6 +19,7 @@
 - [Mobile App Foundation Plan](03-san-pham/mobile-app-foundation-plan.md)
 
 ## 04. Vận hành (CI/CD, Deploy, Cloud)
+- [Android Emulator Guide](04-van-hanh/android-emulator-guide.md)
 - [CI/CD Pipeline](04-van-hanh/ci-cd-pipeline.md)
 - [Cloud Migration Plan](04-van-hanh/cloud-migration-plan.md)
 - [Web Deployment Cost Plan](04-van-hanh/web-deployment-cost-plan.md)

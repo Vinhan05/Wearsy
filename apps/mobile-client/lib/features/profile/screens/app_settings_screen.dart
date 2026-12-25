@@ -3,7 +3,6 @@ import 'package:wearsy_mobile/core/theme/app_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/localization/language_provider.dart';
-import '../../../core/localization/language_toggle_button.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_picker_sheet.dart';
 import '../../../core/theme/theme_provider.dart';
@@ -82,14 +81,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
           ),
         ),
         centerTitle: true,
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 14.0),
-            child: Center(
-              child: LanguageToggleButton(style: LanguageToggleStyle.compact),
-            ),
-          ),
-        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Container(color: const Color(0xFFE5E7EB), height: 1),
@@ -260,18 +251,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
             ),
             _buildSettingsCard(
               children: [
-                _buildNavigationTile(
-                  icon: Icons.star_rate_rounded,
-                  iconColor: const Color(0xFFF59E0B),
-                  title: isEn
-                      ? 'Rate WEARSY on App Store'
-                      : 'Đánh giá ứng dụng WEARSY',
-                  subtitle: isEn
-                      ? 'Share your experience with others'
-                      : 'Đánh giá 5 sao tiếp sức đội ngũ phát triển',
-                  onTap: () => _showRateDialog(context),
-                ),
-                _buildDivider(),
                 _buildInfoTile(
                   icon: Icons.code_rounded,
                   iconColor: const Color(0xFF6B7280),
@@ -1208,22 +1187,26 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
         children: [
           Icon(icon, color: iconColor, size: 22),
           const SizedBox(width: 14),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: AppFonts.inter(
-                    fontSize: 12, color: const Color(0xFF6B7280)),
-              ),
-              Text(
-                value,
-                style: AppFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF111827)),
-              ),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppFonts.inter(
+                      fontSize: 12, color: const Color(0xFF6B7280)),
+                ),
+                Text(
+                  value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF111827)),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -1397,13 +1380,13 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   child: Text(
                     isEn
                         ? '1. Acceptance of Terms\nBy creating an account or using WEARSY, you agree to these Terms of Service. If you disagree, please do not use the application.\n\n'
-                            '2. Digital Wardrobe & AI Stylist\nAll clothing images uploaded are stored securely for personal wardrobe digitization. AI Stylist recommendations are suggestive and tailored to enhance your daily personal style.\n\n'
-                            '3. Account Security\nYou are responsible for safeguarding your credentials and any activity conducted under your account.\n\n'
-                            '4. Modifications\nWEARSY reserves the right to update or modify these terms at any time with prior notice through in-app alerts.'
-                        : '1. Chấp thuận điều khoản\nKhi tạo tài khoản hoặc sử dụng ứng dụng WEARSY, bạn đồng ý tuân thủ toàn bộ các điều khoản dịch vụ này.\n\n'
-                            '2. Quyền sở hữu tủ đồ & AI Stylist\nToàn bộ hình ảnh quần áo tải lên được mã hóa bảo mật phục vụ tủ đồ số cá nhân của bạn. Gợi ý từ AI Stylist mang tính chất tư vấn thẩm mỹ cá nhân hóa.\n\n'
-                            '3. Bảo mật tài khoản\nNgười dùng có trách nhiệm bảo mật mật khẩu và thông tin đăng nhập của mình.\n\n'
-                            '4. Cập nhật điều khoản\nWEARSY có quyền cập nhật các điều khoản dịch vụ để phù hợp với pháp luật và nâng cao chất lượng trải nghiệm.',
+                            '2. Digital Wardrobe & AI Stylist\nYou retain ownership of the clothing images you upload. Images are stored securely for your personal digital wardrobe. AI Stylist recommendations are suggestive and tailored to your personal style.\n\n'
+                            '3. Account Security\nYou are responsible for safeguarding your login credentials and any activity conducted under your account.\n\n'
+                            '4. Modifications & Contact\nWEARSY may update these terms to comply with applicable laws or improve service quality, with notice via in-app alerts. Support: wearsycontacts@gmail.com.'
+                        : '1. Chấp thuận điều khoản\nKhi tạo tài khoản hoặc sử dụng ứng dụng WEARSY, bạn đồng ý tuân thủ các điều khoản dịch vụ này. Nếu không đồng ý, vui lòng ngừng sử dụng ứng dụng.\n\n'
+                            '2. Quyền sở hữu tủ đồ & AI Stylist\nBạn giữ quyền sở hữu đối với hình ảnh trang phục mình tải lên. Dữ liệu được lưu trữ bảo mật phục vụ tủ đồ số cá nhân. Gợi ý từ AI Stylist mang tính tham khảo thẩm mỹ.\n\n'
+                            '3. Bảo mật tài khoản\nBạn có trách nhiệm bảo mật thông tin đăng nhập và mọi hoạt động phát sinh dưới tài khoản của mình.\n\n'
+                            '4. Cập nhật điều khoản & Liên hệ\nWEARSY có quyền cập nhật điều khoản để phù hợp với quy định pháp luật và nâng cao chất lượng dịch vụ, kèm thông báo trong ứng dụng. Hỗ trợ: wearsycontacts@gmail.com.',
                     style: AppFonts.inter(
                       fontSize: 13.5,
                       color: const Color(0xFF4B5563),
@@ -1465,18 +1448,18 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   controller: scrollController,
                   child: Text(
                     isEn
-                        ? '1. Data Collected\nWEARSY collects basic account data (name, email, birthdate and gender) and wardrobe data (clothing images, styles and usage behavior) to provide the digital wardrobe and AI recommendations.\n\n'
-                            '2. Third-Party Processing\nData may be processed by Render (Singapore), Supabase (ap-southeast-1, Singapore), Cloudinary, Google Gemini API, Google/Facebook sign-in services, and Gmail SMTP.\n\n'
+                        ? '1. Data Collected\nWEARSY collects basic account data (name, email, birthdate, gender), optional body measurements (height, weight for Smart Fit), wardrobe data (clothing images, styles, usage behavior), and temporary voice input when using speech-to-text.\n\n'
+                            '2. Third-Party Processing\nData may be processed by Render (backend hosting), PostgreSQL database (Render / Supabase), Cloudinary (image storage), Google Gemini API (AI styling), Google/Facebook Sign-In, and Gmail SMTP / Resend (OTP & notifications).\n\n'
                             '3. Your Rights\nYou have the right to be informed, consent or withdraw consent, access, edit, delete or restrict data processing, object to processing, and lodge complaints.\n\n'
                             '4. Request Timelines\nAcknowledgement: 2 working days. Access/edit: 10 working days (15 through a third party). Withdraw/restrict consent: 15 working days (20 through a third party). Deletion: 20 working days (30 through a third party).\n\n'
-                            '5. Retention & Deletion\nYou may delete clothing items or permanently erase the account and related server data in Settings.\n\n'
-                            '6. Contact Us\nprivacy@wearsy.app'
-                        : '1. Dữ liệu thu thập\nWEARSY thu thập dữ liệu tài khoản cơ bản (họ tên, email, ngày sinh, giới tính) và dữ liệu tủ đồ/hành vi sử dụng (ảnh trang phục, sở thích phong cách) để cung cấp tủ đồ số và gợi ý AI.\n\n'
-                            '2. Bên thứ ba xử lý dữ liệu\nDữ liệu có thể được xử lý bởi Render (Singapore), Supabase (ap-southeast-1, Singapore), Cloudinary, Google Gemini API, Google/Facebook Login và Gmail SMTP.\n\n'
+                            '5. Retention & Deletion\nYou may delete clothing items or permanently erase your account and related server data in Settings.\n\n'
+                            '6. Contact Us\nwearsycontacts@gmail.com'
+                        : '1. Dữ liệu thu thập\nWEARSY thu thập dữ liệu tài khoản cơ bản (họ tên, email, ngày sinh, giới tính), số đo cơ thể tùy chọn (chiều cao, cân nặng cho Smart Fit), dữ liệu tủ đồ/hành vi sử dụng (ảnh trang phục, sở thích phong cách) và âm thanh giọng nói tạm thời khi dùng nhập liệu bằng micro.\n\n'
+                            '2. Bên thứ ba xử lý dữ liệu\nDữ liệu có thể được xử lý bởi Render (máy chủ backend), cơ sở dữ liệu PostgreSQL (Render / Supabase), Cloudinary (lưu trữ ảnh), Google Gemini API (AI phối đồ), Google/Facebook Sign-In và Gmail SMTP / Resend (gửi OTP & thông báo).\n\n'
                             '3. Quyền của chủ thể dữ liệu\nBạn có quyền được biết, đồng ý/rút đồng ý, truy cập, chỉnh sửa, xóa, hạn chế xử lý, phản đối xử lý và khiếu nại.\n\n'
                             '4. Thời hạn xử lý yêu cầu\nTiếp nhận: 2 ngày làm việc. Xem/chỉnh sửa: 10 ngày (15 ngày nếu qua bên thứ ba). Rút đồng ý/hạn chế: 15 ngày (20 ngày nếu qua bên thứ ba). Xóa dữ liệu: 20 ngày (30 ngày nếu qua bên thứ ba).\n\n'
                             '5. Lưu trữ và xóa dữ liệu\nBạn có thể xóa từng món đồ hoặc xóa vĩnh viễn tài khoản cùng dữ liệu liên quan trên máy chủ trong phần Cài đặt.\n\n'
-                            '6. Liên hệ bảo mật\nprivacy@wearsy.app',
+                            '6. Liên hệ bảo mật\nwearsycontacts@gmail.com',
                     style: AppFonts.inter(
                       fontSize: 13.5,
                       color: const Color(0xFF4B5563),
@@ -1487,99 +1470,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  void _showRateDialog(BuildContext context) {
-    final isEn =
-        Provider.of<LanguageProvider>(context, listen: false).isEnglish;
-    int selectedRating = 5;
-
-    showDialog(
-      context: context,
-      builder: (dialogCtx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: Colors.white,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text(
-            isEn ? 'Rate WEARSY ⭐' : 'Đánh Giá WEARSY ⭐',
-            textAlign: TextAlign.center,
-            style: AppFonts.outfit(fontSize: 19, fontWeight: FontWeight.bold),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                isEn
-                    ? 'How has your experience with WEARSY been so far?'
-                    : 'Trải nghiệm quản lý tủ đồ & AI Stylist của bạn như thế nào?',
-                textAlign: TextAlign.center,
-                style: AppFonts.inter(
-                    fontSize: 13.5, color: const Color(0xFF6B7280)),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(5, (index) {
-                  final starNum = index + 1;
-                  return IconButton(
-                    iconSize: 32,
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    icon: Icon(
-                      starNum <= selectedRating
-                          ? Icons.star_rounded
-                          : Icons.star_border_rounded,
-                      color: const Color(0xFFF59E0B),
-                    ),
-                    onPressed: () {
-                      setDialogState(() => selectedRating = starNum);
-                    },
-                  );
-                }),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogCtx),
-              child: Text(
-                isEn ? 'Later' : 'Để Sau',
-                style: AppFonts.inter(color: const Color(0xFF6B7280)),
-              ),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primaryColor,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
-              ),
-              onPressed: () {
-                Navigator.pop(dialogCtx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      isEn
-                          ? '🌟 Thank you for your $selectedRating-star review!'
-                          : '🌟 Cảm ơn bạn đã đánh giá $selectedRating sao cho WEARSY!',
-                      style: AppFonts.inter(fontWeight: FontWeight.bold),
-                    ),
-                    backgroundColor: AppTheme.primaryColor,
-                    behavior: SnackBarBehavior.floating,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                  ),
-                );
-              },
-              child: Text(
-                isEn ? 'Submit' : 'Gửi Đánh Giá',
-                style: AppFonts.outfit(
-                    color: Colors.white, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
         ),
       ),
     );

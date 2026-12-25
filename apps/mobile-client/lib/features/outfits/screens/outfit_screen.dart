@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:wearsy_mobile/core/theme/app_fonts.dart';
 import 'package:provider/provider.dart';
 import '../models/outfit_model.dart';
+import '../providers/outfit_provider.dart';
 import 'ai_stylist_chat_screen.dart';
 import 'outfit_detail_screen.dart';
 import '../../wardrobe/providers/wardrobe_provider.dart';
@@ -27,6 +28,174 @@ class _OutfitScreenState extends State<OutfitScreen> {
   String _selectedStyle = 'Tối giản';
 
   bool _isGenerating = false;
+
+  void _showOutfitHistoryModal(BuildContext context, bool isEn) {
+    final outfitProvider = Provider.of<OutfitProvider>(context, listen: false);
+    final history = outfitProvider.outfits;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => DraggableScrollableSheet(
+        initialChildSize: 0.6,
+        maxChildSize: 0.9,
+        minChildSize: 0.4,
+        expand: false,
+        builder: (_, scrollController) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE5E7EB),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                isEn ? 'Outfit History' : 'Lịch sử phối đồ',
+                style: AppFonts.outfit(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF111827),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                isEn
+                    ? 'Your recently styled and saved outfits'
+                    : 'Các bộ trang phục bạn đã phối và lưu gần đây',
+                style: AppFonts.inter(
+                  fontSize: 13,
+                  color: const Color(0xFF6B7280),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Expanded(
+                child: history.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.history_rounded,
+                                size: 48, color: Color(0xFFD1D5DB)),
+                            const SizedBox(height: 12),
+                            Text(
+                              isEn
+                                  ? 'No outfit history yet'
+                                  : 'Chưa có lịch sử phối đồ nào',
+                              style: AppFonts.outfit(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF374151),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              isEn
+                                  ? 'Create an outfit or chat with Wearsy AI to see it here.'
+                                  : 'Hãy tạo set đồ hoặc trò chuyện với Wearsy AI để lưu lại tại đây.',
+                              textAlign: TextAlign.center,
+                              style: AppFonts.inter(
+                                fontSize: 13,
+                                color: const Color(0xFF6B7280),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView.separated(
+                        controller: scrollController,
+                        itemCount: history.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (_, index) {
+                          final outfit = history[index];
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () {
+                              Navigator.pop(sheetCtx);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      OutfitDetailScreen(outfit: outfit),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF9FAFB),
+                                borderRadius: BorderRadius.circular(14),
+                                border:
+                                    Border.all(color: const Color(0xFFE5E7EB)),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFEEF2FF),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Icon(
+                                      Icons.auto_awesome_rounded,
+                                      color: Color(0xFF4F46E5),
+                                      size: 22,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          outfit.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppFonts.outfit(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                            color: const Color(0xFF111827),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${outfit.itemIds.length} ${isEn ? "items" : "món"} • AI ${outfit.aiScore.toStringAsFixed(1)}',
+                                          style: AppFonts.inter(
+                                            fontSize: 12.5,
+                                            color: const Color(0xFF6B7280),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(Icons.chevron_right_rounded,
+                                      color: Color(0xFF9CA3AF)),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   void _generateOutfit() async {
     setState(() => _isGenerating = true);
@@ -98,16 +267,7 @@ class _OutfitScreenState extends State<OutfitScreen> {
                     builder: (ctx) {
                       final isEn = Provider.of<LanguageProvider>(ctx).isEnglish;
                       return GestureDetector(
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(isEn
-                                  ? '🕒 Showing recent outfit history'
-                                  : '🕒 Đang hiển thị lịch sử phối đồ gần nhất'),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        },
+                        onTap: () => _showOutfitHistoryModal(ctx, isEn),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 6),

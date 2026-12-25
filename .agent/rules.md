@@ -50,3 +50,11 @@ docs/
 - Không dùng tên chung chung như `note.md`, `untitled.md` cho tài liệu độc lập.
 - Mọi tài liệu mới tạo ra **phải** thêm link vào `docs/README.md`.
 - Trước khi tạo mới hoặc tìm tài liệu: kiểm tra `docs/README.md` và các thư mục trong `docs/` trước khi tìm ở root. Không để lại file ghi chú tạm trong `docs/`.
+
+---
+
+## 4. Môi trường Android Emulator & Cài đặt nhanh
+- **ADB:** `C:\Users\vothi\AppData\Local\Android\Sdk\platform-tools\adb.exe` (không nằm trong `PATH` mặc định; cần chạy ngoài sandbox để kết nối `tcp:5037`).
+- **Emulator:** `C:\Users\vothi\AppData\Local\Android\Sdk\emulator\emulator.exe` (AVD chính: `Pixel_8` - Android 14 / API 34 / `x86_64`; dự phòng: `Pixel_4`).
+- **Device ID mặc định:** `emulator-5556` | **Package ID:** `app.wearsy.mobile`
+- **Cài đặt & mở nhanh:** Dùng `.\infrastructure\scripts\install-emulator.ps1` (hoặc thêm `-Build` để build lại APK debug trước khi cài). Chi tiết xem tại `docs/04-van-hanh/android-emulator-guide.md`.

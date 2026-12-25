@@ -8,6 +8,7 @@ import '../../wardrobe/providers/wardrobe_provider.dart';
 import '../models/outfit_model.dart';
 import '../providers/outfit_provider.dart';
 import 'outfit_detail_screen.dart';
+import '../../../core/localization/language_provider.dart';
 import '../../../core/services/smart_fit_ai_service.dart';
 import '../../../core/storage/style_persona_storage.dart';
 import '../../../core/theme/app_theme.dart';
@@ -52,17 +53,25 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      final isEn =
+          Provider.of<LanguageProvider>(context, listen: false).isEnglish;
       setState(() {
+        _loadingStatusText = isEn
+            ? 'WEARSY AI is reviewing your wardrobe...'
+            : 'WEARSY AI đang quan sát tủ đồ & tư vấn...';
         _messages.add(_ChatMessage(
           sender: _ChatSender.ai,
-          text:
-              'Xin chào! Tôi là WEARSY AI Stylist ✨\nHôm nay bạn muốn đi đâu? Hãy cho tôi biết dịp hay hoàn cảnh của bạn (ví dụ: "đi đám cưới", "đi làm công sở", "hẹn hò tối nay") — tôi sẽ phân tích toàn bộ tủ đồ và phối ngay bộ trang phục hoàn hảo nhất nhé!',
+          text: isEn
+              ? 'Hello! I am WEARSY AI Stylist ✨\nWhere are you heading today? Tell me your occasion or plan (e.g., "wedding party", "office work", "tonight\'s date") — I will analyze your wardrobe and style the perfect outfit for you!'
+              : 'Xin chào! Tôi là WEARSY AI Stylist ✨\nHôm nay bạn muốn đi đâu? Hãy cho tôi biết dịp hay hoàn cảnh của bạn (ví dụ: "đi đám cưới", "đi làm công sở", "hẹn hò tối nay") — tôi sẽ phân tích toàn bộ tủ đồ và phối ngay bộ trang phục hoàn hảo nhất nhé!',
         ));
       });
     });
   }
 
   void _listenVoicePrompt() async {
+    final isEn =
+        Provider.of<LanguageProvider>(context, listen: false).isEnglish;
     if (_isListening) {
       await _speech.stop();
       if (mounted) setState(() => _isListening = false);
@@ -71,12 +80,14 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
 
     if (!_speechAvailable) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'WEARSY xin phép dùng micro để nhập nội dung bằng giọng nói.',
+            isEn
+                ? 'WEARSY requests microphone permission for voice input.'
+                : 'WEARSY xin phép dùng micro để nhập nội dung bằng giọng nói.',
           ),
           behavior: SnackBarBehavior.floating,
-          duration: Duration(seconds: 2),
+          duration: const Duration(seconds: 2),
         ),
       );
       try {
@@ -98,7 +109,7 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
     if (_speechAvailable) {
       if (mounted) setState(() => _isListening = true);
       await _speech.listen(
-        localeId: 'vi_VN',
+        localeId: isEn ? 'en_US' : 'vi_VN',
         onResult: (result) {
           if (mounted) {
             setState(() {
@@ -113,11 +124,14 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
     } else {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-              'Không thể khởi động micro hoặc thiết bị không hỗ trợ nhận diện giọng nói.'),
+            isEn
+                ? 'Unable to start microphone or speech recognition is not supported on this device.'
+                : 'Không thể khởi động micro hoặc thiết bị không hỗ trợ nhận diện giọng nói.',
+          ),
           behavior: SnackBarBehavior.floating,
-          duration: Duration(seconds: 2),
+          duration: const Duration(seconds: 2),
         ),
       );
     }
@@ -151,17 +165,24 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
 
     final wardrobe = Provider.of<WardrobeProvider>(context, listen: false);
     final auth = Provider.of<AuthProvider>(context, listen: false);
+    final isEn =
+        Provider.of<LanguageProvider>(context, listen: false).isEnglish;
 
-    final displayText =
-        forceFinalize && userText.isEmpty ? '✨ Chốt & Phối đồ ngay' : userText;
+    final displayText = forceFinalize && userText.isEmpty
+        ? (isEn ? '✨ Finalize & Style Now' : '✨ Chốt & Phối đồ ngay')
+        : userText;
 
     final containsUrl = RegExp(r'https?://[^\s]+').hasMatch(userText);
     setState(() {
       _messages.add(_ChatMessage(sender: _ChatSender.user, text: displayText));
       _isLoading = true;
       _loadingStatusText = containsUrl
-          ? 'WEARSY AI đang đọc link món đồ & đối chiếu tủ đồ...'
-          : 'WEARSY AI đang lắng nghe & tư vấn phong cách...';
+          ? (isEn
+              ? 'WEARSY AI is reading the item link & matching your wardrobe...'
+              : 'WEARSY AI đang đọc link món đồ & đối chiếu tủ đồ...')
+          : (isEn
+              ? 'WEARSY AI is listening & styling your look...'
+              : 'WEARSY AI đang lắng nghe & tư vấn phong cách...');
     });
     _promptCtrl.clear();
     _scrollToBottom();
@@ -238,7 +259,9 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
           _messages.add(_ChatMessage(
             sender: _ChatSender.ai,
             text: chatResponse['reply']?.toString() ??
-                'Tôi có thể giúp bạn phối thêm chi tiết gì không?',
+                (isEn
+                    ? 'How else can I help you style your outfit?'
+                    : 'Tôi có thể giúp bạn phối thêm chi tiết gì không?'),
             productPreview: productPreview,
           ));
         });
@@ -249,8 +272,9 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
         _isLoading = false;
         _messages.add(_ChatMessage(
           sender: _ChatSender.ai,
-          text:
-              '😔 Có lỗi xảy ra khi kết nối AI Stylist. Vui lòng thử lại nhé!',
+          text: isEn
+              ? '😔 Could not connect to AI Stylist. Please try again!'
+              : '😔 Có lỗi xảy ra khi kết nối AI Stylist. Vui lòng thử lại nhé!',
         ));
       });
     }
@@ -259,12 +283,13 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isEn = Provider.of<LanguageProvider>(context).isEnglish;
     return Scaffold(
       backgroundColor: AppTheme.lightBackground,
       body: SafeArea(
         child: Column(
           children: [
-            _buildHeaderBanner(),
+            _buildHeaderBanner(isEn),
             Container(
               width: double.infinity,
               margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
@@ -275,7 +300,9 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
                 border: Border.all(color: const Color(0xFFFED7AA)),
               ),
               child: Text(
-                'Nội dung tin nhắn và hình ảnh của bạn được xử lý qua Google Gemini để gợi ý trang phục. Vui lòng không gửi thông tin cá nhân nhạy cảm.',
+                isEn
+                    ? 'Your messages and images are processed via Google Gemini to suggest outfits. Please do not share sensitive personal information.'
+                    : 'Nội dung tin nhắn và hình ảnh của bạn được xử lý qua Google Gemini để gợi ý trang phục. Vui lòng không gửi thông tin cá nhân nhạy cảm.',
                 style: AppFonts.inter(
                   fontSize: 11.5,
                   color: const Color(0xFF9A3412),
@@ -286,14 +313,14 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
             ),
             Expanded(child: _buildMessageList()),
             if (_isLoading) _buildLoadingIndicator(),
-            _buildBottomSection(),
+            _buildBottomSection(isEn),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHeaderBanner() {
+  Widget _buildHeaderBanner(bool isEn) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -341,7 +368,9 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
               ),
               const SizedBox(height: 2),
               Text(
-                'Trợ lý phối đồ & Thử đồ thông minh',
+                isEn
+                    ? 'Smart Styling & Virtual Try-On Assistant'
+                    : 'Trợ lý phối đồ & Thử đồ thông minh',
                 style: AppFonts.inter(
                   fontSize: 12.5,
                   color: Colors.white70,
@@ -803,12 +832,10 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
     return const Icon(Icons.checkroom, color: Colors.grey, size: 24);
   }
 
-  Widget _buildBottomSection() {
-    final suggestions = [
-      'Đi hẹn hò lãng mạn',
-      'Đi làm công sở',
-      'Dự tiệc cưới'
-    ];
+  Widget _buildBottomSection(bool isEn) {
+    final suggestions = isEn
+        ? ['Romantic Date', 'Office Work', 'Wedding Party']
+        : ['Đi hẹn hò lãng mạn', 'Đi làm công sở', 'Dự tiệc cưới'];
 
     return Padding(
       padding: const EdgeInsets.all(16.0),
@@ -820,20 +847,20 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
             padding: const EdgeInsets.only(bottom: 10),
             child: SizedBox(
               width: double.infinity,
-              height: 44,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primaryColor,
                   foregroundColor: Colors.white,
                   elevation: 2,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(24),
                   ),
                 ),
                 icon: const Icon(Icons.auto_awesome,
                     color: Color(0xFFFDCB6E), size: 18),
                 label: Text(
-                  '✨ Chốt & Phối đồ ngay',
+                  isEn ? 'Finalize & Style Now' : 'Chốt & Phối đồ ngay',
                   style: AppFonts.outfit(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
@@ -898,8 +925,12 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
                     ),
                     decoration: InputDecoration(
                       hintText: _isListening
-                          ? '🎙️ Đang lắng nghe giọng nói...'
-                          : 'Nhập dịp đi chơi, đi làm, dự tiệc...',
+                          ? (isEn
+                              ? '🎙️ Listening...'
+                              : '🎙️ Đang lắng nghe giọng nói...')
+                          : (isEn
+                              ? 'Enter occasion (date, office, party...)'
+                              : 'Nhập dịp đi chơi, đi làm, dự tiệc...'),
                       hintStyle: AppFonts.inter(
                         fontSize: 13.5,
                         color: _isListening

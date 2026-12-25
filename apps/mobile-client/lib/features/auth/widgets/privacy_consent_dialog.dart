@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../../core/localization/language_provider.dart';
 import '../../../../core/theme/app_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 
@@ -16,6 +18,7 @@ Future<PrivacyConsentDialogResult?> showPrivacyConsentDialog(
   BuildContext context, {
   required String title,
 }) {
+  final isEn = Provider.of<LanguageProvider>(context, listen: false).isEnglish;
   bool consentAccepted = false;
   bool analyticsConsent = false;
 
@@ -50,7 +53,9 @@ Future<PrivacyConsentDialogResult?> showPrivacyConsentDialog(
                   });
                 },
                 title: Text(
-                  'Tôi đồng ý cho WEARSY thu thập và xử lý dữ liệu cá nhân (tên, email, ảnh trang phục) để cung cấp tủ đồ số và gợi ý phối đồ AI.',
+                  isEn
+                      ? 'I agree for WEARSY to collect and process my personal data (name, email, clothing images) to provide the digital wardrobe and AI outfit recommendations.'
+                      : 'Tôi đồng ý cho WEARSY thu thập và xử lý dữ liệu cá nhân (tên, email, ảnh trang phục) để cung cấp tủ đồ số và gợi ý phối đồ AI.',
                   style: AppFonts.inter(
                     fontSize: 12.5,
                     color: AppTheme.darkTextPrimary,
@@ -69,7 +74,9 @@ Future<PrivacyConsentDialogResult?> showPrivacyConsentDialog(
                   });
                 },
                 title: Text(
-                  'Tôi đồng ý tùy chọn cho phép phân tích hành vi nhằm cải thiện trải nghiệm (không bắt buộc).',
+                  isEn
+                      ? 'I optionally agree to allow usage analytics to improve my experience (not required).'
+                      : 'Tôi đồng ý tùy chọn cho phép phân tích hành vi nhằm cải thiện trải nghiệm (không bắt buộc).',
                   style: AppFonts.inter(
                     fontSize: 12.5,
                     color: AppTheme.darkTextSecondary,
@@ -88,11 +95,17 @@ Future<PrivacyConsentDialogResult?> showPrivacyConsentDialog(
                         padding: const EdgeInsets.all(20),
                         child: SingleChildScrollView(
                           child: Text(
-                            'Chính sách bảo mật WEARSY\n\n'
-                            'WEARSY thu thập tên, email, ảnh trang phục, sở thích phong cách và dữ liệu sử dụng để cung cấp tủ đồ số và gợi ý AI.\n\n'
-                            'Dữ liệu có thể được xử lý bởi Render, Supabase, Cloudinary, Google Gemini, Google/Facebook Login và Gmail SMTP.\n\n'
-                            'Bạn có quyền xem, chỉnh sửa, xóa, hạn chế xử lý, rút đồng ý và khiếu nại.\n\n'
-                            'Liên hệ: privacy@wearsy.app',
+                            isEn
+                                ? 'WEARSY Privacy Policy\n\n'
+                                    'WEARSY collects your name, email, clothing images, style preferences, and usage data to provide the digital wardrobe and AI recommendations.\n\n'
+                                    'Data may be processed by Render, PostgreSQL (Render/Supabase), Cloudinary, Google Gemini, Google/Facebook Login, and Gmail SMTP/Resend.\n\n'
+                                    'You have the right to access, edit, delete, restrict processing, withdraw consent, and lodge complaints.\n\n'
+                                    'Contact: wearsycontacts@gmail.com'
+                                : 'Chính sách bảo mật WEARSY\n\n'
+                                    'WEARSY thu thập tên, email, ảnh trang phục, sở thích phong cách và dữ liệu sử dụng để cung cấp tủ đồ số và gợi ý AI.\n\n'
+                                    'Dữ liệu có thể được xử lý bởi Render, PostgreSQL (Render/Supabase), Cloudinary, Google Gemini, Google/Facebook Login và Gmail SMTP/Resend.\n\n'
+                                    'Bạn có quyền xem, chỉnh sửa, xóa, hạn chế xử lý, rút đồng ý và khiếu nại.\n\n'
+                                    'Liên hệ: wearsycontacts@gmail.com',
                             style: AppFonts.inter(
                               fontSize: 13,
                               color: const Color(0xFF4B5563),
@@ -103,7 +116,9 @@ Future<PrivacyConsentDialogResult?> showPrivacyConsentDialog(
                       ),
                     );
                   },
-                  child: const Text('Xem Chính sách bảo mật'),
+                  child: Text(
+                    isEn ? 'View Privacy Policy' : 'Xem Chính sách bảo mật',
+                  ),
                 ),
               ),
             ],
@@ -112,7 +127,7 @@ Future<PrivacyConsentDialogResult?> showPrivacyConsentDialog(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('HỦY'),
+            child: Text(isEn ? 'CANCEL' : 'HỦY'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -127,7 +142,7 @@ Future<PrivacyConsentDialogResult?> showPrivacyConsentDialog(
                       ),
                     )
                 : null,
-            child: const Text('TIẾP TỤC'),
+            child: Text(isEn ? 'CONTINUE' : 'TIẾP TỤC'),
           ),
         ],
       ),
