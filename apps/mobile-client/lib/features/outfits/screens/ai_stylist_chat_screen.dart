@@ -10,6 +10,7 @@ import '../providers/outfit_provider.dart';
 import 'outfit_detail_screen.dart';
 import '../../../core/localization/language_provider.dart';
 import '../../../core/services/smart_fit_ai_service.dart';
+import '../../../shared/widgets/ai_generated_badge.dart';
 import '../../../core/storage/style_persona_storage.dart';
 import '../../../core/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -643,6 +644,8 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
   }
 
   Widget _buildOutfitCard(OutfitModel outfit) {
+    final isEn =
+        Provider.of<LanguageProvider>(context, listen: false).isEnglish;
     final wardrobe = Provider.of<WardrobeProvider>(context, listen: false);
     final selectedItems = wardrobe.allItems
         .where((item) => outfit.itemIds.contains(item.id))
@@ -671,6 +674,10 @@ class _AiStylistChatScreenState extends State<AiStylistChatScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: AiGeneratedBadge(isEnglish: isEn, compact: true),
+                ),
                 // Title & Scores
                 Row(
                   children: [

@@ -121,6 +121,9 @@ export class UsersService {
       role: user.role,
       is_vip: user.is_vip,
       vip_expires_at: user.vip_expires_at,
+      analyticsConsent: user.analyticsConsent,
+      consentAcceptedAt: user.consentAcceptedAt,
+      consentVersion: user.consentVersion,
     };
   }
 
@@ -149,6 +152,9 @@ export class UsersService {
       role: user.role,
       is_vip: user.is_vip,
       vip_expires_at: user.vip_expires_at,
+      analyticsConsent: user.analyticsConsent,
+      consentAcceptedAt: user.consentAcceptedAt,
+      consentVersion: user.consentVersion,
     };
   }
 

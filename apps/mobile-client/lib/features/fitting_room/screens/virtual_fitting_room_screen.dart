@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:wearsy_mobile/core/theme/app_fonts.dart';
 import 'package:provider/provider.dart';
+import '../../../core/localization/language_provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/ai_generated_badge.dart';
 import '../../wardrobe/models/wardrobe_item_model.dart';
 import '../../wardrobe/providers/wardrobe_provider.dart';
 import '../../wardrobe/services/wardrobe_service.dart';
@@ -471,6 +473,21 @@ class _VirtualFittingRoomScreenState extends State<VirtualFittingRoomScreen> {
                         ),
                       ),
                     ),
+                  Positioned(
+                    top: 12,
+                    left: 16,
+                    child: AiGeneratedBadge(
+                      isEnglish: () {
+                        try {
+                          return Provider.of<LanguageProvider>(context)
+                              .isEnglish;
+                        } catch (_) {
+                          return LanguageProvider.isEnglishStatic;
+                        }
+                      }(),
+                      compact: true,
+                    ),
+                  ),
                 ],
               ),
             ),

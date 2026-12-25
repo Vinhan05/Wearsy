@@ -686,6 +686,27 @@ class AuthService {
     }
   }
 
+  /// Cập nhật hoặc rút lại đồng ý phân tích hành vi (VN Law 91/2025/QH15)
+  Future<bool> updateAnalyticsConsent(bool analyticsConsent) async {
+    final response = await _apiClient.put(
+      ApiConstants.consent,
+      body: {'analyticsConsent': analyticsConsent},
+    );
+    final updated =
+        response is Map<String, dynamic> && response['analyticsConsent'] is bool
+            ? response['analyticsConsent'] as bool
+            : analyticsConsent;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('pref_analytics_enabled', updated);
+      final cached = await getProfile();
+      await _persistUserProfile(cached.copyWith(analyticsConsent: updated));
+    } catch (_) {}
+
+    return updated;
+  }
+
   /// Xóa tài khoản vĩnh viễn
   Future<void> deleteAccount() async {
     final email = await TokenStorage.getUserEmail() ?? '';

@@ -17,6 +17,7 @@ class ApiConstants {
   static const String googleLogin = '/auth/google';
   static const String facebookLogin = '/auth/facebook';
   static const String profile = '/users/profile';
+  static const String consent = '/users/consent';
   static const String styleProfile = '/users/style-profile';
   static const String upgradeVip = '/users/upgrade-vip';
 

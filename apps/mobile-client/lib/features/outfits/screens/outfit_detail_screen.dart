@@ -10,6 +10,7 @@ import '../../wardrobe/providers/wardrobe_provider.dart';
 import '../../wardrobe/models/wardrobe_item_model.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/localization/language_provider.dart';
+import '../../../shared/widgets/ai_generated_badge.dart';
 import '../../../core/utils/tag_localization.dart';
 import '../../../shared/widgets/wearsy_bottom_nav_bar.dart';
 
@@ -534,6 +535,7 @@ class _OutfitDetailScreenState extends State<OutfitDetailScreen> {
                           size: 20, color: Color(0xFF111827)),
                     ),
                   ),
+                  AiGeneratedBadge(isEnglish: isEn, compact: true),
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 14, vertical: 6),

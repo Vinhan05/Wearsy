@@ -9,6 +9,7 @@ class UserModel {
   final Map<String, dynamic>? bodyMeasurements;
   final bool isVip;
   final DateTime? vipExpiresAt;
+  final bool analyticsConsent;
 
   UserModel({
     required this.id,
@@ -21,6 +22,7 @@ class UserModel {
     this.bodyMeasurements,
     this.isVip = false,
     this.vipExpiresAt,
+    this.analyticsConsent = false,
   });
 
   /// Kiểm tra trạng thái VIP còn hiệu lực hay không
@@ -72,6 +74,8 @@ class UserModel {
           : null,
       isVip: json['is_vip'] == true || json['isVip'] == true,
       vipExpiresAt: parsedVipExpiry,
+      analyticsConsent:
+          json['analyticsConsent'] == true || json['analytics_consent'] == true,
     );
   }
 
@@ -87,6 +91,7 @@ class UserModel {
       'body_measurements': bodyMeasurements,
       'is_vip': isVip,
       'vip_expires_at': vipExpiresAt?.toIso8601String(),
+      'analyticsConsent': analyticsConsent,
     };
   }
 
@@ -101,6 +106,7 @@ class UserModel {
     Map<String, dynamic>? bodyMeasurements,
     bool? isVip,
     DateTime? vipExpiresAt,
+    bool? analyticsConsent,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -113,6 +119,7 @@ class UserModel {
       bodyMeasurements: bodyMeasurements ?? this.bodyMeasurements,
       isVip: isVip ?? this.isVip,
       vipExpiresAt: vipExpiresAt ?? this.vipExpiresAt,
+      analyticsConsent: analyticsConsent ?? this.analyticsConsent,
     );
   }
 }

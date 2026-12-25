@@ -8,6 +8,7 @@ import '../../../core/theme/theme_picker_sheet.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/screens/login_screen.dart';
+import '../../auth/services/auth_service.dart';
 import '../../../core/constants/app_version.dart';
 
 class AppSettingsScreen extends StatefulWidget {
@@ -24,7 +25,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
   bool _promotionUpdates = false;
 
   // Privacy preferences
-  bool _analyticsEnabled = true;
+  bool _analyticsEnabled = false;
+  bool _isUpdatingAnalytics = false;
 
   @override
   void initState() {
@@ -35,6 +37,13 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
   Future<void> _loadLocalSettings() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      var analytics = prefs.getBool('pref_analytics_enabled') ?? false;
+      try {
+        final profile = await AuthService().getProfile();
+        analytics = profile.analyticsConsent;
+        await prefs.setBool('pref_analytics_enabled', analytics);
+      } catch (_) {}
+
       if (mounted) {
         setState(() {
           _dailyOutfitReminder =
@@ -42,10 +51,59 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
           _weatherSmartAlerts =
               prefs.getBool('pref_weather_smart_alerts') ?? true;
           _promotionUpdates = prefs.getBool('pref_promotion_updates') ?? false;
-          _analyticsEnabled = prefs.getBool('pref_analytics_enabled') ?? true;
+          _analyticsEnabled = analytics;
         });
       }
     } catch (_) {}
+  }
+
+  Future<void> _toggleAnalyticsConsent(bool val, bool isEn) async {
+    if (_isUpdatingAnalytics) return;
+    final previous = _analyticsEnabled;
+    setState(() {
+      _analyticsEnabled = val;
+      _isUpdatingAnalytics = true;
+    });
+    try {
+      final updated = await AuthService().updateAnalyticsConsent(val);
+      if (!mounted) return;
+      setState(() {
+        _analyticsEnabled = updated;
+        _isUpdatingAnalytics = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            updated
+                ? (isEn
+                    ? 'Usage analytics enabled'
+                    : 'Đã bật chia sẻ dữ liệu trải nghiệm')
+                : (isEn
+                    ? 'Usage analytics consent withdrawn'
+                    : 'Đã rút đồng ý chia sẻ dữ liệu trải nghiệm'),
+          ),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _analyticsEnabled = previous;
+        _isUpdatingAnalytics = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isEn
+                ? 'Could not update consent on server. Please try again.'
+                : 'Không thể cập nhật lựa chọn trên máy chủ. Vui lòng thử lại.',
+          ),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Future<void> _saveNotificationPref(String key, bool value) async {
@@ -160,10 +218,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                       ? 'Helps improve AI styling suggestions'
                       : 'Hỗ trợ tối ưu hóa gợi ý AI Stylist',
                   value: _analyticsEnabled,
-                  onChanged: (val) {
-                    setState(() => _analyticsEnabled = val);
-                    _saveNotificationPref('pref_analytics_enabled', val);
-                  },
+                  onChanged: (val) => _toggleAnalyticsConsent(val, isEn),
                 ),
               ],
             ),
