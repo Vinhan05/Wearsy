@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import axios from 'axios';
 import * as nodemailer from 'nodemailer';
+import { Resend } from 'resend';
 
 @Injectable()
 export class MailService {
@@ -11,13 +13,41 @@ export class MailService {
     this.initTransporter();
   }
 
+  private getEnv(key: string): string {
+    return (
+      process.env[key] ||
+      this.configService.get<string>(key) ||
+      ''
+    ).trim();
+  }
+
+  private parseSender(fromHeader: string): { name: string; email: string } {
+    const match = fromHeader.match(/^(.*?)\s*<([^>]+)>\s*$/);
+    if (match) {
+      return {
+        name: match[1].trim().replace(/^["']|["']$/g, '') || 'WEARSY Support',
+        email: match[2].trim(),
+      };
+    }
+    return {
+      name: 'WEARSY Support',
+      email: fromHeader.trim(),
+    };
+  }
+
   private initTransporter() {
+    const brevoApiKey = this.getEnv('BREVO_API_KEY');
+    if (brevoApiKey) {
+      this.logger.log('Mail transport active: Brevo HTTP API');
+    }
+
+    const resendApiKey = this.getEnv('RESEND_API_KEY');
+    if (!brevoApiKey && resendApiKey) {
+      this.logger.log('Mail transport active: Resend HTTP API');
+    }
+
     const host =
-      process.env.MAIL_HOST ||
-      this.configService.get<string>('MAIL_HOST') ||
-      process.env.SMTP_HOST ||
-      this.configService.get<string>('SMTP_HOST') ||
-      'smtp.gmail.com';
+      this.getEnv('MAIL_HOST') || this.getEnv('SMTP_HOST') || 'smtp.gmail.com';
 
     const port =
       Number(
@@ -28,13 +58,7 @@ export class MailService {
       ) ||
       587;
 
-    const user = (
-      process.env.MAIL_USER ||
-      this.configService.get<string>('MAIL_USER') ||
-      process.env.SMTP_USER ||
-      this.configService.get<string>('SMTP_USER') ||
-      ''
-    ).trim();
+    const user = this.getEnv('MAIL_USER') || this.getEnv('SMTP_USER');
 
     const rawPass =
       process.env.MAIL_PASS ||
@@ -45,10 +69,16 @@ export class MailService {
     const pass = rawPass.replace(/\s+/g, '');
 
     if (user && pass) {
+      const timeoutOptions = {
+        connectionTimeout: 8000,
+        greetingTimeout: 8000,
+        socketTimeout: 10000,
+      };
       if (host.includes('gmail.com')) {
         this.transporter = nodemailer.createTransport({
           service: 'gmail',
           auth: { user, pass },
+          ...timeoutOptions,
         });
       } else {
         this.transporter = nodemailer.createTransport({
@@ -56,14 +86,17 @@ export class MailService {
           port,
           secure: port === 465,
           auth: { user, pass },
+          ...timeoutOptions,
         });
       }
-      this.logger.log(
-        `SMTP Mailer initialized successfully for host: ${host}, user: ${user}`,
-      );
-    } else {
+      if (!brevoApiKey && !resendApiKey) {
+        this.logger.log(
+          `Mail transport active: SMTP Mailer initialized for host: ${host}, user: ${user}`,
+        );
+      }
+    } else if (!brevoApiKey && !resendApiKey) {
       this.logger.warn(
-        'MAIL_USER (hoặc SMTP_USER) / MAIL_PASS (hoặc SMTP_PASS) chưa được cấu hình trong .env. Email sẽ không thể gửi đi.',
+        'Chưa cấu hình BREVO_API_KEY, RESEND_API_KEY hoặc MAIL_USER/MAIL_PASS. Email sẽ không thể gửi đi.',
       );
     }
   }
@@ -73,21 +106,9 @@ export class MailService {
     otp: string,
     userName?: string,
   ): Promise<{ success: boolean; message?: string }> {
-    if (!this.transporter) {
-      this.initTransporter();
-      if (!this.transporter) {
-        return {
-          success: false,
-          message:
-            'Server chưa được cấu hình thông tin SMTP (MAIL_USER / MAIL_PASS trong file .env).',
-        };
-      }
-    }
-
     const from =
-      process.env.MAIL_FROM ||
-      this.configService.get<string>('MAIL_FROM') ||
-      process.env.SMTP_FROM ||
+      this.getEnv('MAIL_FROM') ||
+      this.getEnv('SMTP_FROM') ||
       'WEARSY Support <wearsycontacts@gmail.com>';
 
     const displayName = userName || 'Bạn';
@@ -145,6 +166,94 @@ export class MailService {
 </html>
 `;
 
+    // 1. Brevo HTTP API (recommended on Render Free Tier - port 443)
+    const brevoApiKey = this.getEnv('BREVO_API_KEY');
+    if (brevoApiKey) {
+      try {
+        await axios.post(
+          'https://api.brevo.com/v3/smtp/email',
+          {
+            sender: this.parseSender(from),
+            to: [{ email: toEmail }],
+            subject: 'WEARSY Verification Code',
+            htmlContent: html,
+          },
+          {
+            headers: {
+              'api-key': brevoApiKey,
+              'content-type': 'application/json',
+            },
+            timeout: 10000,
+          },
+        );
+        this.logger.log(`OTP email sent successfully to ${toEmail} via Brevo.`);
+        return { success: true };
+      } catch (error: unknown) {
+        const axiosErr = error as {
+          response?: { status?: number; data?: { message?: string } };
+          message?: string;
+        };
+        const status = axiosErr.response?.status;
+        const detail =
+          axiosErr.response?.data?.message || axiosErr.message || String(error);
+        this.logger.error(
+          `Failed to send email to ${toEmail} via Brevo (status: ${status ?? 'n/a'}): ${detail}`,
+        );
+        return {
+          success: false,
+          message: `Lỗi dịch vụ gửi mail (Brevo): ${detail}`,
+        };
+      }
+    }
+
+    // 2. Resend HTTP API (port 443)
+    const resendApiKey = this.getEnv('RESEND_API_KEY');
+    if (resendApiKey) {
+      try {
+        const resend = new Resend(resendApiKey);
+        const response = await resend.emails.send({
+          from,
+          to: toEmail,
+          subject: 'WEARSY Verification Code',
+          html,
+        });
+        if (response.error) {
+          this.logger.error(
+            `Failed to send email to ${toEmail} via Resend: ${response.error.message}`,
+          );
+          return {
+            success: false,
+            message: `Lỗi dịch vụ gửi mail (Resend): ${response.error.message}`,
+          };
+        }
+        this.logger.log(
+          `OTP email sent successfully to ${toEmail} via Resend.`,
+        );
+        return { success: true };
+      } catch (error: unknown) {
+        const detail = error instanceof Error ? error.message : String(error);
+        this.logger.error(
+          `Failed to send email to ${toEmail} via Resend: ${detail}`,
+        );
+        return {
+          success: false,
+          message: `Lỗi dịch vụ gửi mail (Resend): ${detail}`,
+        };
+      }
+    }
+
+    // 3. SMTP (nodemailer) fallback with fail-fast timeouts
+    if (!this.transporter) {
+      this.initTransporter();
+      if (!this.transporter) {
+        return {
+          success: false,
+          message:
+            'Server chưa được cấu hình BREVO_API_KEY, RESEND_API_KEY hoặc thông tin SMTP (MAIL_USER / MAIL_PASS).',
+        };
+      }
+    }
+
     try {
       const info = await this.transporter.sendMail({
         from,
@@ -157,13 +266,26 @@ export class MailService {
         `OTP email sent successfully to ${toEmail}. Message ID: ${info.messageId}`,
       );
       return { success: true };
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errObj = error as { code?: string; message?: string };
+      const code = errObj.code || '';
+      const message = errObj.message || String(error);
       this.logger.error(
-        `Failed to send email to ${toEmail} via SMTP: ${error.message}`,
+        `Failed to send email to ${toEmail} via SMTP (${code || 'unknown'}): ${message}`,
       );
+      const isTimeoutOrBlocked =
+        /ETIMEDOUT|ECONNREFUSED|ESOCKET/i.test(code) ||
+        /timeout|ETIMEDOUT|ECONNREFUSED|ESOCKET/i.test(message);
+      if (isTimeoutOrBlocked) {
+        return {
+          success: false,
+          message:
+            'Không thể kết nối SMTP (Render Free chặn cổng SMTP 465/587). Vui lòng cấu hình BREVO_API_KEY hoặc RESEND_API_KEY trên Render.',
+        };
+      }
       return {
         success: false,
-        message: `Lỗi dịch vụ gửi mail: ${error.message}`,
+        message: `Lỗi dịch vụ gửi mail: ${message}`,
       };
     }
   }
