@@ -1897,7 +1897,8 @@ class _WardrobeCardState extends State<_WardrobeCard> {
 
   Widget _buildItemImage(
       BuildContext context, WardrobeItemModel item, bool isNetworkImage) {
-    final isEn = Provider.of<LanguageProvider>(context, listen: false).isEnglish;
+    final isEn =
+        Provider.of<LanguageProvider>(context, listen: false).isEnglish;
     if (item.imageUrl.startsWith('assets/')) {
       return Image.asset(
         item.imageUrl,
