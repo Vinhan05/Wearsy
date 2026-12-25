@@ -100,6 +100,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             void verifyAndRegister() async {
+              if (isVerifying) return;
               final otpCode = otpControllers.map((c) => c.text).join();
               if (otpCode.length < 6) {
                 setModalState(() {
@@ -121,12 +122,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   await authProvider.verifyOtp(email, otpCode);
 
               if (emailVerificationToken == null) {
+                final rawErr = authProvider.errorMessage ?? '';
+                final isRateLimited = rawErr.contains('ThrottlerException') ||
+                    rawErr.contains('Too Many Requests') ||
+                    rawErr.contains('429');
                 setModalState(() {
                   isVerifying = false;
-                  otpError = authProvider.errorMessage ??
-                      (isEn
-                          ? 'Invalid or expired OTP code. Please check your email.'
-                          : 'Mã OTP không chính xác hoặc đã hết hạn. Vui lòng kiểm tra lại email.');
+                  otpError = isRateLimited
+                      ? (isEn
+                          ? 'Too many requests. Please wait a minute and try again.'
+                          : 'Bạn thao tác quá nhanh. Vui lòng đợi 1 phút rồi thử lại.')
+                      : (rawErr.isNotEmpty
+                          ? rawErr
+                          : (isEn
+                              ? 'Invalid or expired OTP code. Please check your email.'
+                              : 'Mã OTP không chính xác hoặc đã hết hạn. Vui lòng kiểm tra lại email.'));
                 });
                 return;
               }

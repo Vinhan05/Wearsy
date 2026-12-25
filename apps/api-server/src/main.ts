@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -7,9 +8,11 @@ import helmet from 'helmet';
 import { json, urlencoded } from 'express';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bodyParser: false,
   });
+  // Tin tưởng 1 lớp reverse proxy (Render) để rate-limit theo đúng IP thật của client
+  app.set('trust proxy', 1);
   const configService = app.get(ConfigService);
 
   // Body Parser Limit: Tăng giới hạn 50MB để hỗ trợ tải ảnh Base64 cho AI tách nền & tân trang

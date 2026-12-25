@@ -31,10 +31,10 @@ import {
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  /** Đăng ký tài khoản mới — giới hạn 5 lần/phút */
+  /** Đăng ký tài khoản mới — giới hạn 10 lần/phút */
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
-  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @ApiOperation({
     summary: 'Đăng ký tài khoản mới (password được hash bcrypt)',
   })
@@ -119,10 +119,10 @@ export class AuthController {
     };
   }
 
-  /** Gửi OTP — giới hạn 3 lần/phút */
+  /** Gửi OTP — giới hạn 5 lần/phút */
   @Post('send-otp')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @ApiOperation({
     summary: 'Gửi mã OTP xác thực tới Email người dùng (SMTP server-side)',
   })
@@ -135,10 +135,10 @@ export class AuthController {
     return this.authService.sendOtp(body.email, body.fullName);
   }
 
-  /** Xác thực OTP — giới hạn 5 lần/phút */
+  /** Xác thực OTP — giới hạn 10 lần/phút (DB vẫn khóa sau 5 lần nhập sai) */
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @ApiOperation({
     summary: 'Xác thực mã OTP 6 số — tối đa 5 lần nhập sai',
   })

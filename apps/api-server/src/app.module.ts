@@ -16,7 +16,7 @@ import { RoutesModule } from './routes/routes.module';
     ThrottlerModule.forRoot([
       {
         ttl: 60000, // 60 giây
-        limit: 10, // Tối đa 10 requests / phút (Rate limiting chống Brute Force)
+        limit: 60, // Tối đa 60 requests / phút cho các thao tác thông thường
       },
     ]),
     TypeOrmModule.forRootAsync({
