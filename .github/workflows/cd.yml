@@ -211,7 +211,7 @@ jobs:
           TARGET_URL="${{ secrets.STAGING_API_URL || 'https://staging.wearsy.app' }}/v1/health"
           echo "Bắt đầu Smoke Test tới Staging: $TARGET_URL"
 
-          # Vòng lặp kiểm tra sức khỏe hệ thống (5 lần thử, mỗi lần cách 10s)
+          # Vòng lặp kiểm tra sức khỏe hệ thống (24 lần thử, mỗi lần cách 10s -> tối đa 4 phút cho Render Free)
           SUCCESS=false
           if [ -z "${{ secrets.STAGING_API_URL }}" ]; then
             echo "ℹ️ Chưa có URL thực tế của Staging, chạy kiểm thử nội bộ qua Docker Smoke Verification:"
@@ -223,9 +223,9 @@ jobs:
             TARGET_URL="http://localhost:3000/v1/health"
           fi
 
-          for i in {1..5}; do
-            echo "Thử nghiệm kiểm tra sức khỏe lần $i..."
-            HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$TARGET_URL" || echo "000")
+          for i in {1..24}; do
+            echo "Thử nghiệm kiểm tra sức khỏe lần $i/24..."
+            HTTP_STATUS=$(curl --connect-timeout 10 --max-time 20 -s -o /dev/null -w "%{http_code}" "$TARGET_URL" || echo "000")
             if [ "$HTTP_STATUS" = "200" ]; then
               echo "✅ Staging Smoke Test PASSED! Dịch vụ phản hồi HTTP 200 OK."
               SUCCESS=true
@@ -239,7 +239,7 @@ jobs:
           docker rm -f staging-smoke-test 2>/dev/null || true
 
           if [ "$SUCCESS" != "true" ]; then
-            echo "❌ Staging Health Check FAILED sau 5 lần thử!"
+            echo "❌ Staging Health Check FAILED sau 24 lần thử!"
             exit 1
           fi
 
@@ -339,9 +339,9 @@ jobs:
             TARGET_URL="http://localhost:3000/v1/health"
           fi
 
-          for i in {1..5}; do
-            echo "Kiểm tra sức khỏe Production lần $i..."
-            HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$TARGET_URL" || echo "000")
+          for i in {1..24}; do
+            echo "Kiểm tra sức khỏe Production lần $i/24..."
+            HTTP_STATUS=$(curl --connect-timeout 10 --max-time 20 -s -o /dev/null -w "%{http_code}" "$TARGET_URL" || echo "000")
             if [ "$HTTP_STATUS" = "200" ]; then
               echo "✅ Production Post-deployment Health Check PASSED!"
               SUCCESS=true
@@ -421,7 +421,7 @@ jobs:
           if [ "$DEPLOY_TRIGGERED" = "true" ]; then
             TARGET_URL="${{ secrets.PRODUCTION_API_URL || 'https://api.wearsy.app' }}/v1/health"
             SUCCESS=false
-            for i in {1..6}; do
+            for i in {1..24}; do
               HTTP_STATUS=$(curl --connect-timeout 10 --max-time 20 -sS -o /dev/null -w "%{http_code}" "$TARGET_URL" || true)
               if [ "$HTTP_STATUS" = "200" ]; then
                 SUCCESS=true
@@ -524,7 +524,7 @@ jobs:
           API_BASE="${PRODUCTION_API_URL:-https://api.wearsy.app}"
           HEALTH_URL="${API_BASE%/}/v1/health"
           HEALTHY=false
-          for attempt in {1..6}; do
+          for attempt in {1..24}; do
             STATUS=$(curl --connect-timeout 10 --max-time 20 -sS -o /dev/null -w "%{http_code}" "$HEALTH_URL" || true)
             if [ "$STATUS" = "200" ]; then
               HEALTHY=true
