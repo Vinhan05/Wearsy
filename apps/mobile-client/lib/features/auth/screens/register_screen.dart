@@ -825,12 +825,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         isEn
                                             ? 'WEARSY Privacy Policy\n\n'
                                                 'WEARSY collects your name, email, clothing images, style preferences, and usage data to provide the digital wardrobe and AI recommendations.\n\n'
-                                                'Data may be processed by Render, PostgreSQL (Render/Supabase), Cloudinary, Google Gemini, Google/Facebook Login, and Gmail SMTP/Resend.\n\n'
+                                                'Data may be processed by Render, PostgreSQL (Render/Supabase), Cloudinary, Google Gemini, Google/Facebook Login, and Gmail SMTP.\n\n'
                                                 'You have the right to access, edit, delete, restrict processing, withdraw consent, and lodge complaints.\n\n'
                                                 'Contact: wearsycontacts@gmail.com'
                                             : 'Chính sách bảo mật WEARSY\n\n'
                                                 'WEARSY thu thập tên, email, ảnh trang phục, sở thích phong cách và dữ liệu sử dụng để cung cấp tủ đồ số và gợi ý AI.\n\n'
-                                                'Dữ liệu có thể được xử lý bởi Render, PostgreSQL (Render/Supabase), Cloudinary, Google Gemini, Google/Facebook Login và Gmail SMTP/Resend.\n\n'
+                                                'Dữ liệu có thể được xử lý bởi Render, PostgreSQL (Render/Supabase), Cloudinary, Google Gemini, Google/Facebook Login và Gmail SMTP.\n\n'
                                                 'Bạn có quyền xem, chỉnh sửa, xóa, hạn chế xử lý, rút đồng ý và khiếu nại.\n\n'
                                                 'Liên hệ: wearsycontacts@gmail.com',
                                         style: AppFonts.inter(
